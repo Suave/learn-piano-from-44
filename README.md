@@ -1,49 +1,105 @@
 # Piano44 钢琴练习室
 
-独立维护的静态钢琴练习站。部署入口为 `/piano/`，构建产物为 `dist/`。
+Piano44 是一个在浏览器里使用的钢琴练习网站。初学者可以跟着“小汤”逐课练习，也可以选一首曲子，放慢速度、分手练习，反复弹熟其中的几个小节。
 
-## 本地使用
+网站由静态 HTML、CSS 和 JavaScript 组成，无需登录或配置后端。可以用鼠标、触屏或电脑键盘弹奏，也可以在支持 Web MIDI 的浏览器中连接电子琴或电钢琴。
 
-使用 Node.js 22.12 以上版本和 npm。首次运行 `npm ci`，然后执行：
+## 练习内容
+
+| 内容 | 可以做什么 | 站内路径 |
+| --- | --- | --- |
+| 练习室首页 | 浏览系列和单曲，继续上次的练习 | `/piano/` |
+| 小汤 · 简易钢琴教程 | 浏览 John Thompson’s Easiest Piano Course 分册目录 | `/piano/series/thompson/` |
+| 小汤第一册 | 从中央 C 开始，分五个阶段完成 27 课基础练习 | `/piano/series/thompson/1/` |
+| 卡农 | 切换编曲版本、移调、循环练习指定小节 | `/piano/pieces/canon/` |
+| 平安夜 | 切换五线谱和简谱，对照两种伴奏型，下载双手对照谱 | `/piano/pieces/silent-night/` |
+| 圣诞快乐，劳伦斯先生 | 在简易版和标准版之间切换，分别练习左右手 | `/piano/pieces/merry-christmas-mr-lawrence/` |
+
+小汤第一册按教材曲名组织独立的基础练习，未收录教材原曲。每课可以先看**示范**，再用**跟弹**模式逐音练习，最后用**节奏**模式检查音高和起音时机。
+
+也可以为某一课导入有权使用的未压缩 MusicXML 文件（`.musicxml` 或 `.xml`）。目前支持 F3 至 G4 范围内的白键单旋律、整拍时值和固定的 2/4、3/4 或 4/4 拍。文件在浏览器本地解析，可随时恢复内置练习。
+
+首页、系列目录和单曲页共用中英文偏好，小汤第一册的练习界面使用中文。浏览器通过 `localStorage` 保存语言、练习进度和部分设置，沿用 `qinyu.*` 键名以兼容早期版本。记录不会跨设备、域名或端口同步，清除站点数据也会清除这些记录。
+
+## 本地运行
+
+需要 Node.js 22.12 或更高版本及 npm。在仓库根目录运行以下命令。
 
 ```sh
+npm ci
 npm run build
 npm run preview
 ```
 
-访问 [本地练习室](http://127.0.0.1:4173/piano/)。改动后重新构建，刷新浏览器。预览服务只监听本机，按 Ctrl+C 停止。可用 `PORT=4174 npm run preview` 更换端口。
+打开 [本地练习室](http://127.0.0.1:4173/piano/)。预览服务只监听本机，按 Ctrl+C 停止。端口被占用时可运行 `PORT=4174 npm run preview`。修改源码后重新运行 `npm run build` 并刷新浏览器。
 
-`npm test` 会重新构建，并用本机 Google Chrome 检查桌面和手机宽度下的导航、图片、课程数量及进度显示。测试使用临时浏览器配置，不会写入日常使用的浏览器。
+### 测试
 
-## 语言与进度
+```sh
+npm test
+```
 
-首页、系列目录和三个单曲页共用语言偏好，默认中文。点击右上角的 EN 或中文切换。小汤第一册练习界面保留中文。更名后沿用浏览器中已有的 `qinyu.*` 键，保留语言、进度和选曲设置。
+测试需要本机安装 Google Chrome。`npm test` 会重新构建网站，使用独立的浏览器上下文，在 1280、390 和 320 像素宽度下检查页面导航、图片加载、语言切换、课程数量及进度显示。运行 `SCREENSHOTS=1 npm test` 可将中英文首页截图保存到 `tmp/`。
 
-## 路径与目录
+## 技术实现
 
-| 内容 | URL |
+| 技术 | 用途 |
 | --- | --- |
-| 练习室 | `/piano/` |
-| 小汤 · 简易钢琴教程 | `/piano/series/thompson/` |
-| 小汤第一册 | `/piano/series/thompson/1/` |
-| 卡农 | `/piano/pieces/canon/` |
-| 平安夜 | `/piano/pieces/silent-night/` |
-| 圣诞快乐，劳伦斯先生 | `/piano/pieces/merry-christmas-mr-lawrence/` |
+| Node.js、ES Modules、npm | 读取课程目录，校验路径，生成静态页面并提供本地预览 |
+| 原生 HTML、CSS、JavaScript | 页面布局、练习交互、语言切换和进度显示 |
+| VexFlow、SVG、Bravura | 单曲页用 VexFlow 排版五线谱，小汤练习页用 SVG 和 Bravura 字体绘谱 |
+| Web Audio API、Web MIDI API | 播放钢琴采样和节拍提示，接收外接 MIDI 键盘的输入 |
+| Playwright Core、Sharp | 驱动 Chrome 做浏览器测试，在专项布局检查中处理截图 |
 
-- `catalog.json` 决定首页和系列目录中的名称、顺序、封面和链接。slug 使用英文名，小写字母、数字及单个连字符。中文原名且没有通行英文名时可用拼音。小汤采用 John Thompson 的姓氏，册号用数字。
-- `src/series/<系列>/<册号>/` 存放分册源码。小汤第一册的 `ui.html`、`app.js`、`art/` 和节拍样本由同目录的 `build.mjs` 打包。保留 `qinyu.primer.v1` 用于读取同一来源下的进度。浏览器不会跨域名、端口或设备同步记录。
-- `src/pieces/<曲名>/index.html` 存放独立单曲页。现有三个单曲页各自包含所需的脚本与素材。
-- `src/shared/` 存放目录模板、样式、图标和进度显示逻辑。`src/assets/` 存放已有采样、乐谱和 PDF 等源文件。构建只输出页面及其必要资源。
-- `scripts/` 存放静态构建和本地预览程序。`tests/` 存放路由测试和小汤原有的专项测试。
-- `dist/` 每次构建都会重新生成。`tmp/`、`output/` 和依赖目录均不参与版本管理。
+## 代码结构
 
-## 增加内容
+```text
+.
+├── catalog.json                # 系列、分册和单曲的中英文信息与显示顺序
+├── package.json                # 运行命令、Node.js 版本和依赖
+├── package-lock.json           # 锁定依赖版本
+├── scripts/
+│   ├── build.mjs               # 生成首页、系列目录和练习页
+│   └── preview.mjs             # 在 /piano/ 下预览 dist/
+├── src/
+│   ├── shared/                 # 目录模板、样式、语言及进度逻辑
+│   ├── series/thompson/1/      # 小汤第一册的界面、练习逻辑、插图和构建脚本
+│   ├── pieces/                 # 各单曲独立的 index.html
+│   └── assets/                 # 钢琴采样、MusicXML 和 PDF 等源文件
+├── tests/                      # 站点路由测试和小汤专项测试
+├── dist/                       # 构建生成的静态网站，Git 忽略
+└── LICENSE                     # 项目代码和文档的 MIT 许可证
+```
 
-1. 新单曲放入 `src/pieces/<slug>/index.html`，在 `catalog.json` 的 `pieces` 中添加一条记录。页头返回练习室的链接使用 `../../`。
-2. 新分册放入 `src/series/<slug>/<册号>/`，在对应的 `books` 中登记。封面填写相对于 `src/` 的 WebP 文件路径。每册单独保存进度，未接入进度时省略 `storageKey`。分册用 `../` 返回系列目录，`../../../` 返回练习室。
-3. 每个练习目录可以提供自包含的 `index.html`，也可以提供默认导出函数的 `build.mjs`，接收本条目录数据并返回 HTML 字符串。若两者都有，优先使用构建函数。
-4. 运行 `npm test`，再用预览服务检查新增页面。
+[构建脚本](scripts/build.mjs) 从 [catalog.json](catalog.json) 读取条目，用 [目录模板](src/shared/catalog.mjs) 生成首页和系列目录。每个练习目录支持两种组织方式。
 
-## 接入个人网站
+- **独立页面**。现有单曲将脚本和素材内嵌在各自的 `index.html` 中，构建时原样复制。
+- **分文件维护**。如果目录有 `build.mjs`，构建脚本会优先调用其默认导出函数，传入当前条目的数据并接收 HTML 字符串。例如[小汤第一册](src/series/thompson/1/build.mjs)会将界面、练习逻辑、插图、字体和采样打包成一个页面。
 
-将 `dist/` **里面的文件和目录**放到 personal-site 的 `public/piano/`，确保入口是 `public/piano/index.html`。主站需要单独处理这些静态页面的 SEO 校验。当前仓库的构建不会修改或发布主站。公开前核对各页面的素材授权和署名。
+## 添加练习
+
+路径名优先采用英文名，使用小写字母、数字和连字符。中文原名没有通行英文名时可用拼音。系列采用稳定的英文名称或作者姓氏，例如 `thompson`，册号用数字。
+
+1. **添加单曲**。创建 `src/pieces/<slug>/index.html`，在 `catalog.json` 的 `pieces` 数组中填写 `slug`、`title`、`english`、`composer` 和 `composerEn`。返回练习室的相对链接为 `../../`。
+2. **添加分册**。创建 `src/series/<系列>/<册号>/`，在该系列的 `books` 数组中登记分册。参照第一册填写双语标题、说明、课数和封面。封面使用相对于 `src/` 的 WebP 路径。需要保存进度时，为每册设置独立的 `storageKey`。用 `../` 返回系列目录，用 `../../../` 返回练习室。
+3. **验证**。运行 `npm test`，再用预览服务检查新增练习页的谱面、输入和导航。只修改源码，下一次构建会清空并重新生成 `dist/`。
+
+## 静态部署
+
+将 `dist/` **内的文件和目录**部署到静态站点的 `/piano/` 路径。接入 Astro 个人网站时，可在主站构建前把这些文件放入 `public/piano/`，确认入口是 `public/piano/index.html`。主站的 SEO 校验需要单独处理这组静态页面。
+
+本仓库的构建命令只生成本地文件，不会修改主站或触发发布。
+
+## 许可证与素材署名
+
+Piano44 的原创代码和文档采用 [MIT License](LICENSE)。第三方代码、字体、图标和媒体素材保留各自的许可与署名。项目的 MIT 许可不授予教材、曲目、编曲、乐谱、封面或录音的额外使用权。
+
+| 来源 | 许可或署名 |
+| --- | --- |
+| VexFlow | MIT，Mohit Muthanna Cheppudira |
+| Lucide 图标 | ISC，部分源自 Feather 的图标采用 MIT |
+| Bravura 乐谱字体 | SIL Open Font License 1.1，Steinberg Media Technologies |
+| Salamander Grand Piano 钢琴采样 | Alexander Holm，[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) |
+| 《卡农》部分钢琴改编所依据的谱本 | [Mutopia Project](https://www.mutopiaproject.org/ftp/PachelbelJ/Canon_per_3_Violini_e_Basso/)，Michael Fischer v. Mollard，2015，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) |
+
+各练习页的练习指南和 HTML 源码中保留了相关来源或许可声明。发布或再分发具体练习页前，请核对所用素材的授权范围。
