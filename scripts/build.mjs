@@ -31,13 +31,15 @@ function page(route, html) {
   writeFileSync(target, html);
   console.log('/piano/' + route);
 }
+// Practice pages remain self-contained when saved or opened offline.
+const pianoIcon = 'data:image/svg+xml;base64,' + readFileSync('src/shared/piano.svg', 'base64');
 async function practice(route, item) {
   const folder = join('src', route);
   const builder = join(folder, 'build.mjs');
   const html = existsSync(builder)
     ? await (await import(pathToFileURL(builder))).default(item)
     : readFileSync(join(folder, 'index.html'), 'utf8');
-  page(route, html);
+  page(route, html.replaceAll(/"(?:\.\.\/)+shared\/piano\.svg"/g, `"${pianoIcon}"`));
 }
 function cover(item, name) {
   const asset = name + '.webp';

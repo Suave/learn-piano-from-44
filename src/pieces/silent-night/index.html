@@ -1,4 +1,5 @@
 <!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>平安夜 · Piano44</title>
+<link rel="icon" href="../../shared/piano.svg">
 <style>
 :root{--ink:#1c1c1b;--muted:#656462;--red:#e43e32;--teal:#007f82;--line:#dededa;--paper:#f6f6f3}
 *{box-sizing:border-box}
@@ -7,7 +8,7 @@ button,select,input{font:inherit;color:inherit;cursor:pointer}button,select{bord
 button{min-height:34px;border-radius:5px;transition:background .15s}button:hover,.select:hover,.edition:hover{background:#e9e9e6}button:active{transform:translateY(1px)}svg.lucide{height:18px;width:18px;stroke-width:1.75;flex:none}button:focus-visible,label:focus-within{outline:2px solid var(--red);outline-offset:2px}
 .wrap{width:min(90%,1280px);margin:auto;justify-content:space-between}
 header{background:white;height:clamp(56px,7vh,74px);border-bottom:1px solid #e3e3e1}
-.brand{width:32px;height:32px}.logo{font:bold 21px "Songti SC",Georgia,serif;letter-spacing:2px}.sub{color:#555;letter-spacing:2px;font-size:13px}.sep{height:16px;border-left:1px solid var(--line);margin:0 7px}.square{width:36px}.tools{gap:12px}.tools button{padding:0 6px;font-size:13px}.tools #language{gap:6px}.tools b{font-weight:500}.tools .sep{margin-inline:2px}
+.brand{width:32px;height:32px}.logo{font:700 21px Georgia,serif;color:#182f2d}.sub{color:#555;letter-spacing:2px;font-size:13px}.sep{height:16px;border-left:1px solid var(--line);margin:0 7px}.square{width:36px}.tools{gap:12px}.tools button{padding:0 6px;font-size:13px}.tools #language{gap:6px}.tools b{font-weight:500}.tools .sep{margin-inline:2px}
 .hero{position:relative;background:white;overflow:hidden;border-bottom:1px solid var(--line)}
 .hero .wrap{height:clamp(152px,20vh,228px);position:relative;z-index:1}
 .hero img{position:absolute;right:0;top:0;width:51%;height:100%;object-fit:cover;object-position:70% 52%}
@@ -82,9 +83,8 @@ h1 em{font:italic 1em/1 Georgia,serif;letter-spacing:-.035em;margin-left:8px;col
 #paper text{font-kerning:normal}
 @media(max-width:760px){#cursor{transform:translateX(-7px)}}
 
-header .logo{font-family:Georgia,serif;letter-spacing:0}
 </style>
-<header><div class="wrap"><a class="row" href="../../" title="返回 Piano44 首页" data-hint="Back to Piano44" style="color:inherit;text-decoration:none"><svg class="brand" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true"><path d="M1 3h5v26H1zM9 3h5v26H9zM17 3h5v26h-5zM25 3h5v26h-5z"/><path d="M5 2h5v16H5zM13 2h5v16h-5z" fill="white"/><path d="M6 3h3v14H6z"/><path d="M14 3h3v14h-3z" fill="#eb372b"/></svg><div class="logo">Piano44</div><div class="sep"></div><div class="sub"><span data-en="Piano Studio">钢琴练习室</span></div></a><div class="row tools"><button id="language" lang="en" title="Switch to English"><svg
+<header><div class="wrap"><a class="row" href="../../" title="返回 Piano44 首页" data-hint="Back to Piano44" style="color:inherit;text-decoration:none"><img class="brand" src="../../shared/piano.svg" alt=""><div class="logo">Piano44</div><div class="sep"></div><div class="sub"><span data-en="Piano Studio">钢琴练习室</span></div></a><div class="row tools"><button id="language" lang="en" title="Switch to English"><svg
   class="lucide lucide-globe"
   xmlns="http://www.w3.org/2000/svg"
   width="24"

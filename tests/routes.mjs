@@ -6,6 +6,7 @@ import { preview } from '../scripts/preview.mjs';
 
 const { pieces, series } = JSON.parse(readFileSync('catalog.json', 'utf8'));
 if (process.env.SCREENSHOTS) mkdirSync('tmp', { recursive: true });
+const iconData = 'data:image/svg+xml;base64,' + readFileSync('src/shared/piano.svg', 'base64');
 const server = preview(0);
 let browser;
 try {
@@ -23,6 +24,14 @@ try {
     async function check(path) {
       await page.waitForURL(root + path);
       assert.match(await page.title(), /Piano44/);
+      const logo = await page.locator('header a img, aside .brand img').getAttribute('src');
+      const favicon = await page.locator('link[rel="icon"]').getAttribute('href');
+      assert.equal(logo, favicon);
+      if (path.startsWith('pieces/') || path.split('/').length === 4) {
+        assert.equal(logo, iconData);
+      } else {
+        assert.equal(new URL(logo, page.url()).href, root + 'assets/piano.svg');
+      }
       assert.doesNotMatch(await page.innerText('body'), /琴屿|Qinyu|undefined/);
       await page.evaluate(() => document.fonts.ready);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow at ' + width);
@@ -71,6 +80,22 @@ try {
       await check(path);
       assert.equal(await page.getAttribute('html', 'lang'), 'en');
       assert.equal(await page.innerText('.logo'), 'Piano44');
+      if (['canon', 'silent-night', 'merry-christmas-mr-lawrence'].includes(piece.slug)) {
+        const link = page.locator('.meta a[download]');
+        assert.equal((await link.innerText()).trim(), 'Sheet PDF');
+        const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
+        assert(download.suggestedFilename().startsWith(piece.title));
+        assert(download.suggestedFilename().endsWith('.pdf'));
+        const data = readFileSync(await download.path());
+        assert.equal(data.subarray(0, 5).toString(), '%PDF-');
+        assert(data.subarray(-32).includes('%%EOF'));
+        await download.delete();
+      }
+      if (piece.slug === 'merry-christmas-mr-lawrence') {
+        await page.click('#help');
+        assert.equal(await page.locator('a[href*="music.apple.com"]').count(), 0);
+        await page.keyboard.press('Escape');
+      }
       await page.click('header a');
       await check('');
     }

@@ -16,7 +16,7 @@ function layout(title, titleEn, description, descriptionEn, root, body) {
 </head>
 <body>
   <header><div class="wrap">
-    <a class="brand" href="${root}"><img src="${root}assets/piano.svg" width="36" height="36" alt="">Piano44<span data-en="Piano Studio">钢琴练习室</span></a>
+    <a class="brand" href="${root}"><img src="${root}assets/piano.svg" width="32" height="32" alt="">Piano44<span data-en="Piano Studio">钢琴练习室</span></a>
     <nav aria-label="练习目录">
       <a href="${root}#series" data-en="Series">系列教程</a>
       <a href="${root}#pieces" data-en="Pieces">单曲练习</a>
