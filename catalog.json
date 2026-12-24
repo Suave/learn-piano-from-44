@@ -1,0 +1,47 @@
+{
+  "series": [
+    {
+      "slug": "thompson",
+      "title": "小汤 · 简易钢琴教程",
+      "english": "John Thompson’s Easiest Piano Course",
+      "description": "从中央 C 开始，逐步认识五线谱，练习节拍和双手配合。",
+      "cover": "series/thompson/1/art/01.webp",
+      "books": [
+        {
+          "slug": "1",
+          "title": "第一册",
+          "lessons": 27,
+          "cover": "series/thompson/1/art/02.webp",
+          "description": "从拇指到小指，分五个阶段练习。每课都可以看示范、跟弹和练节奏。",
+          "storageKey": "qinyu.primer.v1",
+          "english": "Book 1",
+          "descriptionEn": "Build up from your thumbs to all five fingers in five stages. Each lesson includes a demonstration, guided practice and rhythm exercises."
+        }
+      ],
+      "descriptionEn": "Start at middle C and learn to read music, keep time and play with both hands."
+    }
+  ],
+  "pieces": [
+    {
+      "slug": "canon",
+      "title": "卡农",
+      "english": "Canon in D",
+      "composer": "约翰·帕赫贝尔",
+      "composerEn": "Johann Pachelbel"
+    },
+    {
+      "slug": "silent-night",
+      "title": "平安夜",
+      "english": "Silent Night",
+      "composer": "弗朗茨·格鲁伯",
+      "composerEn": "Franz Xaver Gruber"
+    },
+    {
+      "slug": "merry-christmas-mr-lawrence",
+      "title": "圣诞快乐，劳伦斯先生",
+      "english": "Merry Christmas Mr. Lawrence",
+      "composer": "坂本龙一",
+      "composerEn": "Ryuichi Sakamoto"
+    }
+  ]
+}

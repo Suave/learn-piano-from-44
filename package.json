@@ -1,0 +1,19 @@
+{
+  "name": "piano44",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "npm run build && node tests/routes.mjs"
+  },
+  "dependencies": {
+    "@vexflow-fonts/bravura": "^1.0.2",
+    "lucide-static": "^1.96.0",
+    "playwright-core": "^1.66.1",
+    "sharp": "^0.35.6"
+  }
+}

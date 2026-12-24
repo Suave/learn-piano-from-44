@@ -1,0 +1,90 @@
+:root { --ink:#1b382f; --green:#15644f; --muted:#63736d; --line:#dfe4db; --paper:#fafaf6; }
+* { box-sizing:border-box }
+body { margin:0; color:var(--ink); background:var(--paper); font:16px/1.6 system-ui,"PingFang SC",sans-serif }
+.wrap { width:min(1100px,90%); margin:auto }
+header { background:#fffefa; border-bottom:1px solid var(--line) }
+header .wrap, nav, .brand, .links, .start, li a { display:flex; align-items:center }
+header .wrap { justify-content:space-between; min-height:76px }
+a { text-decoration:none; color:inherit }
+a:focus-visible { outline:3px solid #cc7d2f; outline-offset:5px }
+.brand { gap:11px; font:700 24px Georgia,serif; letter-spacing:-.5px }
+.brand span { border-left:1px solid #d2dbd2; padding-left:16px; color:var(--muted); font:14px system-ui; letter-spacing:1px }
+nav { gap:32px; font-size:15px }
+nav a:hover,.back:hover,.more:hover { color:var(--green); text-decoration:underline; text-underline-offset:6px }
+main.wrap { padding:40px 0 70px }
+h1,h2,h3,p,ul { margin:0 }
+h1,section>h2 { font-size:22px; font-weight:650 }
+.english { font:italic 18px/1.35 Georgia,serif; color:var(--muted) }
+html:lang(en) .english { display:none }
+html:lang(en) article h2 { font-family:Georgia,serif; text-wrap:balance; line-height:1.15 }
+html:lang(en) .back+h1 { line-height:1.25 }
+#language { align-items:center; justify-content:center; gap:6px; font:600 14px system-ui; color:var(--green); cursor:pointer; border:1px solid #c9d8cd; background:transparent; border-radius:22px; min-width:76px; min-height:38px }
+#language:not([hidden]) { display:inline-flex }
+#language:hover { background:#edf3ec }
+#language:focus-visible { outline:3px solid #cc7d2f; outline-offset:3px }
+section { scroll-margin-top:24px }
+section+section { margin-top:40px }
+article { margin-top:18px; display:flex; align-items:center; justify-content:space-between; padding:30px 6%; border-radius:20px; background:#e8f0e4 }
+.copy { position:relative; flex:1 }
+small { color:var(--green); font-size:14px; font-weight:600 }
+article h2 { font:700 clamp(28px,3.1vw,40px)/1.3 "Songti SC","STSong",serif; margin:10px 0 3px }
+p { font-size:15px; color:#50655b; margin:18px 0 24px }
+.art { display:block; width:42%; max-width:410px; mix-blend-mode:multiply }
+.links { gap:28px; font-size:15px }
+.start { background:var(--green); color:white; padding:12px 23px; border-radius:24px; gap:13px; font-weight:600 }
+.start:hover { background:#104837 }
+.more,.back { color:var(--green) }
+.back { display:inline-block; font-size:14px; margin-bottom:18px }
+.back+h1 { font-size:30px }
+ul { display:grid; grid-template-columns:repeat(3,1fr); list-style:none; padding:0; margin-top:18px; gap:16px }
+li a { height:100%; gap:16px; background:#fffefa; border:1px solid var(--line); border-radius:14px; padding:18px }
+li a:hover { border-color:#82a392; background:#fff }
+li a>svg:last-child { margin-left:auto; flex:none; color:var(--green) }
+.print { width:clamp(68px,7vw,92px); flex:none; border-radius:6px; background:#216453; color:#e7c985 }
+li:nth-child(3n+2) .print { background:#304967; color:#d7e3ee }
+li:nth-child(3n) .print { background:#a54731; color:#ffcf91 }
+h3 { font-size:18px; line-height:1.35; text-wrap:balance }
+li .english { margin-top:5px; font-size:15px }
+li p { margin:9px 0 0; font-size:13px }
+@media(max-width:1050px) {
+  ul { grid-template-columns:1fr; gap:0 }
+  li a { background:none; border-width:1px 0 0; border-radius:0; padding:15px 0 }
+  li p { margin-top:3px }
+  .print { width:76px }
+}
+@media(max-width:700px) {
+  .brand span { display:none }
+  .brand { gap:7px; font-size:21px }
+  .brand img { width:31px; height:31px }
+  header .wrap { min-height:62px }
+  nav { gap:18px; font-size:14px }
+  main.wrap { padding-top:24px }
+  section+section { margin-top:28px }
+  h1,section>h2 { font-size:20px }
+  article { flex-direction:column-reverse; align-items:stretch; padding:16px 22px 24px; margin-top:12px }
+  .art { width:min(72%,245px); margin:0 auto 10px }
+  article h2 { margin-top:5px; font-size:26px }
+  .english { font-size:16px }
+  p { font-size:14px; margin:12px 0 18px }
+  .links { gap:20px; font-size:14px }
+  .start { padding:10px 16px }
+  .back+h1 { font-size:24px }
+  ul { margin-top:12px }
+  li a { gap:12px }
+  h3 { font-size:16px }
+}
+
+@media(max-width:460px) {
+  nav { gap:12px; font-size:13px }
+  #language { min-width:58px; padding:0 6px; gap:4px; font-size:13px }
+  .brand { font-size:20px }
+}
+@media(max-width:365px) {
+  :root:lang(zh) article h2 { font-size:23px }
+  .english { text-wrap:balance }
+  nav { gap:9px }
+  #language svg { display:none }
+  #language { min-width:40px }
+  .brand { gap:4px; font-size:18px }
+  .brand img { width:26px; height:26px }
+}
