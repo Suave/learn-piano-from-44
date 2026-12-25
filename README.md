@@ -41,7 +41,20 @@ npm run preview
 npm test
 ```
 
-测试需要本机安装 Google Chrome。`npm test` 会重新构建网站，使用独立的浏览器上下文，在 1280、390 和 320 像素宽度下检查页面导航、图片加载、语言切换、课程数量及进度显示。运行 `SCREENSHOTS=1 npm test` 可将中英文首页截图保存到 `tmp/`。
+测试需要本机安装 Google Chrome。`npm test` 会重新构建网站，使用独立的浏览器上下文，在 1280、390 和 320 像素宽度下检查页面导航、图片加载、语言切换、课程数量及进度显示。测试还会暂停音色与插图请求，检查乐谱能否独立显示，再验证采样解码、版本切换与移调。运行 `npm run test:book` 可单独检查小汤的跟弹、节奏、MIDI 和导入功能。运行 `SCREENSHOTS=1 npm test` 可将中英文首页截图保存到 `tmp/`。
+
+### 首次进入练习页的测速
+
+构建后运行 `npm run perf`。脚本用本地 HTTP 预览、Brotli 5 和 Chrome 网络模拟，从首页实际点击进入每个练习页。每次都创建新浏览器环境。首屏已有音符、练习按钮可见且字体就绪后，取下一动画帧的时间。默认使用 390 × 844 视口、4 Mbps 下载、80 毫秒延迟，每页取 5 次的中位数。结果单位为毫秒。
+
+```sh
+# 用同一套脚本测试另一份已构建的静态目录
+npm run perf -- /path/to/previous/dist
+# 检查更快的网络，另记录全部钢琴采样解码完成的时间
+MBPS=20 RTT=40 RUNS=5 AUDIO_READY=1 npm run perf
+```
+
+`AUDIO_READY` 仅适用于自动加载音色的版本。模拟网络用于比较构建产物，线上仍需在相同设备和网络下复测。
 
 ## 技术实现
 
@@ -49,7 +62,7 @@ npm test
 | --- | --- |
 | Node.js、ES Modules、npm | 读取课程目录，校验路径，生成静态页面并提供本地预览 |
 | 原生 HTML、CSS、JavaScript | 页面布局、练习交互、语言切换和进度显示 |
-| VexFlow、SVG、Bravura | 单曲页用 VexFlow 排版五线谱，小汤练习页用 SVG 和 Bravura 字体绘谱 |
+| esbuild、VexFlow、SVG、Bravura | 单曲页用 VexFlow 排版五线谱，小汤练习页用 SVG 和 Bravura 字体绘谱 |
 | Web Audio API、Web MIDI API | 播放钢琴采样和节拍提示，接收外接 MIDI 键盘的输入 |
 | Playwright Core、Sharp | 驱动 Chrome 做浏览器测试，在专项布局检查中处理截图 |
 
@@ -62,21 +75,24 @@ npm test
 ├── package-lock.json           # 锁定依赖版本
 ├── scripts/
 │   ├── build.mjs               # 生成首页、系列目录和练习页
+│   ├── assets.mjs              # 输出带内容哈希的静态资源，复用采样
+│   ├── notation.mjs            # 打包钢琴谱使用的绘谱组件与字形
 │   └── preview.mjs             # 在 /piano/ 下预览 dist/
 ├── src/
 │   ├── shared/                 # 目录模板、样式、语言及进度逻辑
 │   ├── series/thompson/1/      # 小汤第一册的界面、练习逻辑、插图和构建脚本
-│   ├── pieces/                 # 各单曲独立的 index.html
+│   ├── pieces/                 # 各单曲的 HTML 模板、插图和曲谱
 │   └── assets/                 # 钢琴采样、MusicXML 和 PDF 等源文件
 ├── tests/                      # 站点路由测试和小汤专项测试
 ├── dist/                       # 构建生成的静态网站，Git 忽略
 └── LICENSE                     # 项目代码和文档的 MIT 许可证
 ```
 
-[构建脚本](scripts/build.mjs) 从 [catalog.json](catalog.json) 读取条目，用 [目录模板](src/shared/catalog.mjs) 生成首页和系列目录。每个练习目录支持两种组织方式。
+[构建脚本](scripts/build.mjs) 从 [catalog.json](catalog.json) 读取条目，用 [目录模板](src/shared/catalog.mjs) 生成首页和系列目录。练习页按在线访问设计，共用 [Piano44 图标](src/shared/piano.svg)。请用预览服务或网站打开页面，单独保存 HTML 无法完整练习。
 
-- **独立页面**。现有单曲将脚本和曲目素材内嵌在各自的 `index.html` 中。所有页面共用 [Piano44 图标](src/shared/piano.svg)，构建时将它嵌入单曲页和分册页，方便离线使用。
-- **分文件维护**。如果目录有 `build.mjs`，构建脚本会优先调用其默认导出函数，传入当前条目的数据并接收 HTML 字符串。例如[小汤第一册](src/series/thompson/1/build.mjs)会将界面、练习逻辑、插图、字体和采样打包成一个页面。
+- **单曲**。构建时将 HTML 模板中的资源标记替换为相对地址。三个单曲共用精简后的 VexFlow 4.2.5 绘谱脚本。浏览器优先加载绘谱脚本，随后获取插图和音色，点击下载时才请求 PDF。
+- **小汤第一册**。[分册构建脚本](src/series/thompson/1/build.mjs)将界面、练习逻辑和音乐符号字体嵌入 HTML。当前课加载主图，侧栏按可见范围加载缩略图。字体子集已入库，常规构建无需 Python。若增加音符类型，更新 [字形列表](scripts/subset-font.py) 后用安装了 `fonttools[woff]` 的 Python 运行该脚本。
+- **钢琴音色**。四个练习页共用 `src/assets/piano/` 下的 27 个原始 MP3 文件，文件名对应 MIDI 音高。每页只请求自己使用的范围，从中央 C 附近开始，最多同时下载和解码 4 份。音色未就绪期间，单曲可能暂用合成音或等候采样，小汤会等待音色准备完成。
 
 ## 添加练习
 
@@ -88,7 +104,11 @@ npm test
 
 ## 静态部署
 
-将 `dist/` **内的文件和目录**部署到静态站点的 `/piano/` 路径。接入 Astro 个人网站时，可在主站构建前把这些文件放入 `public/piano/`，确认入口是 `public/piano/index.html`。主站的 SEO 校验需要单独处理这组静态页面。
+将 `dist/` 中除 `_headers` 以外的内容部署到静态站点的 `/piano/` 路径。接入 Astro 主站时，入口为 `public/piano/index.html`。主站的 SEO 校验需要单独处理这组静态页面。
+
+把 `dist/_headers` 的规则合并到**主站静态资源根目录**的 `_headers`（Astro 通常是 `public/_headers`），保留其他规则。检查 `/piano/assets/static/*` 的路径没有冲突。仅此目录下的带哈希文件使用一年缓存，HTML 和目录页保留更新检查。若通过函数动态返回资源，需要在对应响应上设置同样的缓存头。参见 [Cloudflare Pages](https://developers.cloudflare.com/pages/configuration/headers/) 和 [Workers 静态资源](https://developers.cloudflare.com/workers/static-assets/headers/)。
+
+发布后，以浏览器网络面板检查绘谱脚本和音色的响应头，确认缓存生效。无缓存首次访问时，乐谱显示不应等待音色和插图，点击下载前不应有 PDF 请求。
 
 本仓库的构建命令只生成本地文件，不会修改主站或触发发布。
 

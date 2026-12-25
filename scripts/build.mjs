@@ -1,6 +1,7 @@
 import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { assetsFor, piecePage } from './assets.mjs';
 import { homePage, seriesPage } from '../src/shared/catalog.mjs';
 
 const catalog = JSON.parse(readFileSync('catalog.json', 'utf8'));
@@ -31,14 +32,17 @@ function page(route, html) {
   writeFileSync(target, html);
   console.log('/piano/' + route);
 }
-// Practice pages remain self-contained when saved or opened offline.
+// For a Cloudflare static site mounted at /piano/. When integrating into a
+// parent site, merge this rule into the parent site's root _headers.
+writeFileSync('dist/_headers', '/piano/assets/static/*\n  ! Cache-Control\n  Cache-Control: public, max-age=31536000, immutable\n');
 const pianoIcon = 'data:image/svg+xml;base64,' + readFileSync('src/shared/piano.svg', 'base64');
 async function practice(route, item) {
   const folder = join('src', route);
   const builder = join(folder, 'build.mjs');
+  const assets = assetsFor(route);
   const html = existsSync(builder)
-    ? await (await import(pathToFileURL(builder))).default(item)
-    : readFileSync(join(folder, 'index.html'), 'utf8');
+    ? await (await import(pathToFileURL(builder))).default(item, assets)
+    : await piecePage(folder, item, assets);
   page(route, html.replaceAll(/"(?:\.\.\/)+shared\/piano\.svg"/g, `"${pianoIcon}"`));
 }
 function cover(item, name) {

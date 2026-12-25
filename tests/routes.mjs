@@ -35,7 +35,7 @@ try {
       assert.doesNotMatch(await page.innerText('body'), /琴屿|Qinyu|undefined/);
       await page.evaluate(() => document.fonts.ready);
       assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), path + ' overflow at ' + width);
-      assert(await page.evaluate(() => Array.from(document.images).every(img => img.naturalWidth > 0)), path + ' missing image');
+      await page.waitForFunction(() => Array.from(document.images).every(img => !img.hasAttribute('src') || img.naturalWidth > 0));
     }
     await page.goto(root);
     await check('');

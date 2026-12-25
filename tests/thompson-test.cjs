@@ -2,7 +2,9 @@ const {chromium}=require('playwright-core'),assert=require('node:assert/strict')
 (async()=>{let b=await chromium.launch({channel:'chrome',headless:true});try{
 let p=await b.newPage({viewport:{width:1280,height:800}});let errors=[];p.on('pageerror',e=>errors.push(e.message));p.on('console',e=>{if(e.type()==='error')errors.push(e.text().slice(0,180))});
 await p.addInitScript(()=>{window.input={state:'connected',name:'Test keyboard'};Object.defineProperty(navigator,'requestMIDIAccess',{value:async()=>({inputs:new Map([[1,input]])})})});
-await p.goto('file://'+require('path').resolve(__dirname,'../dist/series/thompson/1/index.html'));await p.evaluate(()=>document.fonts.ready);await p.click('#play');await p.waitForTimeout(1200);console.log('audio',await p.evaluate(()=>[bank.map(b=>b?.duration),ac.state,pos,running,voices.size]));assert(await p.evaluate(()=>bank.length===7&&running&&pos>=1&&bank.every(Boolean)));await p.click('#play');await p.click('#midi');await p.click('#modes button:nth-child(2)');await p.evaluate(()=>input.onmidimessage({data:[144,59,100]}));assert.equal(await p.evaluate(()=>pos),0);await p.evaluate(()=>input.onmidimessage({data:[144,60,100]}));assert.equal(await p.evaluate(()=>pos),4);
+
+await require('./open-book.cjs')(p);
+await p.evaluate(()=>document.fonts.ready);await p.click('#play');await p.waitForTimeout(1200);console.log('audio',await p.evaluate(()=>[bank.map(b=>b?.duration),ac.state,pos,running,voices.size]));assert(await p.evaluate(()=>bank.length===7&&running&&pos>=1&&bank.every(Boolean)));await p.click('#play');await p.click('#midi');await p.click('#modes button:nth-child(2)');await p.evaluate(()=>input.onmidimessage({data:[144,59,100]}));assert.equal(await p.evaluate(()=>pos),0);await p.evaluate(()=>input.onmidimessage({data:[144,60,100]}));assert.equal(await p.evaluate(()=>pos),4);
 await p.click('#k60');await p.keyboard.press('g');await p.click('#k60');assert.equal(await p.evaluate(()=>complete),true);
 await p.reload();assert.equal(await p.innerText('#progress'),'已完成 1 / 27');
 console.log(await p.evaluate(async()=>{
@@ -10,7 +12,7 @@ console.log(await p.evaluate(async()=>{
  let result=[];
  for(let j=0;j<27;j++){
   load(j);setMode(1);let expected=events.filter(isNote);if(events.at(-1).t+events.at(-1).d!==end)throw Error('length');
-  if(!document.querySelector('.note.current')||!$('art').src.startsWith('data:image'))throw Error('image or staff');
+  if(!document.querySelector('.note.current')||!$('art').src.endsWith('.webp'))throw Error('image or staff');
   for(let n of expected){if(n.t!==pos)throw Error('position'+j);if(+$('keys').querySelector('.target').dataset.m!==n.m)throw Error('target '+j);hit(n.m)}
   if(!complete)throw Error('incomplete '+j);
   for(let partName of ['L','R']){

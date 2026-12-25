@@ -54,7 +54,13 @@ function notify(s){clearTimeout(notifyTimer);$('notice').hidden=false;$('notice'
 function dialog(title,html){$('heading').textContent=title;$('info').innerHTML=html;hydrate($('info'));$('modal').showModal()}
 const closeModal=()=>$('modal').close();
 $('close').onclick=closeModal;$('modal').onclick=e=>{if(e.target===$('modal')){let r=e.target.getBoundingClientRect();if(e.clientX<r.x||e.clientY<r.y||e.clientX>r.right||e.clientY>r.bottom)closeModal()}};
+const thumbnails=new IntersectionObserver(entries=>{
+ for(const {target,isIntersecting} of entries)if(isIntersecting){
+  target.src=target.dataset.src;thumbnails.unobserve(target)
+ }
+});
 function nav(scroll=false){
+ thumbnails.disconnect();
  let html='',total=0;
  lessons.forEach(([name],j)=>{
  const s=stageOf(j),key=j+(state.custom[j]?'-xml':''),done=state.done[key];
@@ -63,9 +69,11 @@ function nav(scroll=false){
  const group=lessons.map((_,k)=>k).filter(k=>stageOf(k)===s);
  html+='<div class="stage">第'+ '一二三四五'[s]+'阶段　'+stageNames[s]+'<span>'+group.filter(k=>state.done[k+(state.custom[k]?'-xml':'')]).length+' / '+group.length+'</span></div>'
  }
- html+='<button title="'+name+'" data-id="'+j+'" class="lesson '+(i===j?'active':'')+'" aria-current="'+(i===j?'step':'false')+'"><small>'+pad(j+1)+'</small><img alt="" src="'+art[j]+'"><strong>'+name+'</strong>'+(done?icons['circle-check']:'<span class="ring"></span>')+'</button>'
+ html+='<button title="'+name+'" data-id="'+j+'" class="lesson '+(i===j?'active':'')+'" aria-current="'+(i===j?'step':'false')+'"><small>'+pad(j+1)+'</small><img alt="" decoding="async" fetchpriority="low" data-src="'+art[j]+'"><strong>'+name+'</strong>'+(done?icons['circle-check']:'<span class="ring"></span>')+'</button>'
  });
- $('list').innerHTML=html;$('progress').textContent='已完成 '+total+' / 27';$('fill').style.width=total/27*100+'%';
+ $('list').innerHTML=html;
+ $('list').querySelectorAll('img').forEach(img=>thumbnails.observe(img));
+ $('progress').textContent='已完成 '+total+' / 27';$('fill').style.width=total/27*100+'%';
  if(scroll){let a=$('list').querySelector('.active');if(a.offsetTop<$('list').scrollTop+140||a.offsetTop+75>$('list').scrollTop+$('list').clientHeight+110)$('list').scrollTop=Math.max(0,a.offsetTop-$('list').offsetTop-85)}
 }
 function showNav(yes){if(yes&&running){stop();paint()}document.body.classList.toggle('open',yes);$('veil').hidden=!yes;if(yes)nav(true)}
@@ -175,8 +183,7 @@ function paint(){
 let ro=new ResizeObserver(()=>{page=-1;paint()});
 function nextNote(t){return events.find(n=>n.t>=t&&n.t<hi()&&isNote(n))?.t??hi()}
 function audioInit(){
- if(!ac){ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=state.vol;
- ready=Promise.all([...sound,tick].map(async(s,k)=>{bank[k]=await ac.decodeAudioData(Uint8Array.from(atob(s),c=>c.charCodeAt(0)).buffer)})).catch(()=>notify('当前设备无法解码部分音色'))}
+ if(!ac){ac=new AudioContext();master=ac.createGain();master.connect(ac.destination);master.gain.value=state.vol}
  if(ac.state==='suspended')ac.resume();return ready
 }
 function tone(m,len=.6,time=ac.currentTime,level=1){
@@ -350,4 +357,7 @@ document.onkeydown=e=>{
 };
 matchMedia('(max-width:1020px)').addEventListener('change',()=>showNav(false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stop();paint()}});
-hydrate();load(i);ro.observe($('sheet'));$('volume').innerHTML=icons[state.vol?'volume-2':'volume-x'];
+hydrate();load(i);
+ready=loadSamples([...sound,tick],bank,new OfflineAudioContext(1,1,44100),2)
+ .then(ok=>{if(!ok)notify('部分音色加载失败，请检查网络后刷新')});
+ro.observe($('sheet'));$('volume').innerHTML=icons[state.vol?'volume-2':'volume-x'];
