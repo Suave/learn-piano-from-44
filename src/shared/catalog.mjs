@@ -30,18 +30,24 @@ function layout(title, titleEn, description, descriptionEn, root, body) {
 </body></html>`;
 }
 
-function feature(series, book, directory) {
+function feature(series, book) {
+  const directory = Boolean(book);
   const path = directory ? './' : './series/' + series.slug + '/';
-  const item = directory ? book : series;
-  const storage = book.storageKey ? `data-storage="${escape(book.storageKey)}" data-lessons="${book.lessons}"` : '';
+  const item = book || series;
+  const books = directory ? [book] : series.books;
+  const counts = books.map(b => `<small data-book="${b.slug}" data-title="${directory ? '' : escape(b.title)}" data-title-en="${directory ? '' : escape(b.english)}" data-en="${directory ? '' : escape(b.english) + ' · '}${b.lessons} lessons">${directory ? '' : escape(b.title) + ' · '}共 ${b.lessons} 课</small>`);
+  const buttons = books.map(b => {
+    const storage = b.storageKey ? `data-storage="${escape(b.storageKey)}" data-lessons="${b.lessons}"` : '';
+    return `<a class="start" ${storage} data-book="${b.slug}" href="${path}${b.slug}/"><span data-en="${directory ? 'Start practicing' : 'Start ' + escape(b.english)}">${directory ? '开始练习' : '练习' + escape(b.title)}</span>${arrow}</a>`;
+  });
   return `<article>
     <div class="copy">
-      <small data-en="${directory ? '' : escape(book.english) + ' · '}${book.lessons} lessons">${directory ? '' : escape(book.title) + '　·　'}共 ${book.lessons} 课</small>
+      <div class="counts">${counts.join('')}</div>
       <h2 data-en="${escape(item.english)}">${escape(item.title)}</h2>
       ${directory ? '' : `<div class="english" lang="en">${escape(series.english)}</div>`}
       <p data-en="${escape(item.descriptionEn)}">${escape(item.description)}</p>
       <div class="links">
-        <a class="start" ${storage} href="${path}${book.slug}/"><span data-en="${directory ? 'Start practicing' : 'Start ' + escape(book.english)}">${directory ? '开始练习' : '练习' + escape(book.title)}</span>${arrow}</a>
+        ${buttons.join('')}
         ${directory ? '' : `<a data-en="All books" class="more" href="${path}">系列目录</a>`}
       </div>
     </div>
@@ -74,7 +80,7 @@ export function homePage({ series, pieces }) {
   return layout('Piano44 · 钢琴练习室', 'Piano44 · Piano Studio', '按系列学习钢琴，或选择一首曲子跟弹练习。',
     'Follow a piano course or pick an individual piece to practice.', './', `
     <section id="series"><h1 data-en="Series">系列教程</h1>
-      ${series.map(s => feature(s, s.books[0], false)).join('')}
+      ${series.map(s => feature(s)).join('')}
     </section>
     <section id="pieces"><h2 data-en="Pieces">单曲练习</h2>
       <ul>${pieces.map(pieceLink).join('')}</ul>
@@ -86,5 +92,5 @@ export function seriesPage(series) {
     <a class="back" data-en="← Back to series" href="../../#series">← 返回系列教程</a>
     <h1 data-en="${escape(series.english)}">${escape(series.title)}</h1>
     <div class="english" lang="en">${escape(series.english)}</div>
-    ${series.books.map(book => feature(series, book, true)).join('')}`);
+    ${series.books.map(book => feature(series, book)).join('')}`);
 }

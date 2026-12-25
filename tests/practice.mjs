@@ -7,16 +7,17 @@ import { preview } from '../scripts/preview.mjs';
 const server = preview(0);
 await once(server, 'listening');
 const root = 'http://127.0.0.1:' + server.address().port + '/piano/';
-const { pieces } = JSON.parse(readFileSync('catalog.json', 'utf8'));
+const { pieces, series } = JSON.parse(readFileSync('catalog.json', 'utf8'));
 const shared = new Set();
 const samples = new Set();
 let browser;
 try {
   browser = await chromium.launch({ channel: 'chrome', args: ['--mute-audio'] });
-  for (const path of [...pieces.map(p => 'pieces/' + p.slug + '/'), 'series/thompson/1/']) {
+  const books = new Map(series.flatMap(s => s.books.map(b => ['series/' + s.slug + '/' + b.slug + '/', b])));
+  for (const path of [...pieces.map(p => 'pieces/' + p.slug + '/'), ...books.keys()]) {
     const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
     const errors = [], requests = [];
-    const book = path.startsWith('series/');
+    const book = books.get(path);
     page.setDefaultTimeout(10000);
     page.on('pageerror', error => errors.push(error.message));
     page.on('request', request => requests.push(request.url()));
@@ -32,7 +33,7 @@ try {
     assert.equal(await page.evaluate(() => bank.some(Boolean)), false);
     assert(!requests.some(url => url.endsWith('.pdf')));
     if (book) {
-      assert(requests.filter(url => url.endsWith('.webp')).length < 27);
+      assert(requests.filter(url => url.endsWith('.webp')).length < book.lessons);
     } else {
       const scripts = requests.filter(url => url.includes('/notation.'));
       assert.equal(scripts.length, 1);

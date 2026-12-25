@@ -9,7 +9,7 @@
     "build": "node scripts/build.mjs",
     "preview": "node scripts/preview.mjs",
     "test": "npm run build && node tests/routes.mjs && node tests/practice.mjs",
-    "test:book": "node tests/thompson-test.cjs && node tests/thompson-live.cjs",
+    "test:book": "node tests/thompson-test.cjs && node tests/thompson-live.cjs && node tests/thompson-2.cjs",
     "perf": "node tests/performance.mjs"
   },
   "dependencies": {

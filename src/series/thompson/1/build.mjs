@@ -1,26 +1,54 @@
-import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import buildBook from '../build.mjs';
 
-const read = (file, format = 'utf8') => readFileSync(join(import.meta.dirname, file), format);
-const dependency = (file, format = 'utf8') => readFileSync(join('node_modules', file), format);
+const pitch = [53,55,57,59,60,62,64,65,67];
+const lessons=[
+['请弹吧（右手）','中央 C · 右手 1 指 · 全音符','找到两颗相邻的黑键，它们左边的白键是 C。高音谱表下加一线上的中央 C 用右手拇指弹，数满四拍再弹下一个。',4,'R1',4],
+['请弹吧（左手）','中央 C · 左手 1 指 · 全音符','低音谱表上加一线也是中央 C。换左手拇指弹同一个白键，手腕保持放松。',4,'L1',4],
+['爷爷的大钟','二分音符 · 每个音占两拍','空心符头加符干是二分音符。数到第一拍和第三拍时落键，左右手轮流练。',4,'R1 L1',2],
+['莫卡辛软皮鞋舞','四分音符 · 每拍弹一次','实心符头加符干是四分音符。让左、右手拇指轮流落下，四拍间隔均匀。',4,'R1 L1',1],
+['火车','D（Re）· 右手 2 指','中央 C 右边紧挨着的白键是 D。右手食指轻轻落下，拇指留在中央 C 上方。',4,'R2',1],
+['海军工兵','B（Si）· 左手 2 指','从中央 C 向左走一个白键是 B。用左手食指弹，认准低音谱表最上面一条线的上方。',4,'L2',2],
+['小矮人进行曲','二四拍 · 强、弱','每小节两拍。第一拍略重，第二拍轻一点。两只手交替时保持步子一样长。',2,'R2 L2',1],
+['小矮人舞曲','三四拍 · 附点二分音符','二分音符右边的小圆点让它多占一拍。弹一次，数完一、二、三，下一小节再换手。',3,'R2 L2',3],
+['玛丽有只小羔羊','E（Mi）· 右手 3 指','高音谱表第一线是 E，在中央 C 右侧第二个白键。用右手中指弹，手腕不用跟着抬高。',4,'R3',1],
+['伞兵','A（La）· 左手 3 指','低音谱表最上面一条线是 A。把左手拇指放在中央 C 上，中指自然对准左侧第二个白键。',4,'L3',1],
+['越过山坡','二四拍 · 双手 3 指交替','先在两只手上找到中指。每拍换一次手，让声音像脚步一样均匀。',2,'R3 L3',1],
+['雷格泰姆舞','切分节奏 · 中间的长音','这一组时值是一拍、两拍、一拍。第二拍开始的长音跨过第三拍，别在第三拍重新触键。',4,'R3',1,'sync'],
+['排钟','低音 G（Sol）· 左手 4 指','低音谱表第四间的 G 在中央 C 左侧第三个白键。用左手无名指弹，其他手指自然弯曲。',4,'L4',2],
+['滑稽面孔','左右手交替 · 保持拍子','先找准下一只手要弹的键。切换时让上一只手放松，不要抢下一拍。',4,'L4 R3',1],
+['老麦克唐纳','同音反复 · 轻重变化','连续弹同一个音时先让琴键回弹。找出每小节的第一拍，试着弹得比其他拍稍重一点。',4,'L4',1],
+['拔河','休止符 · 停手不停拍','看到休止符就抬手，心里继续数拍。依次练习休息一拍、两拍和一小节，下一次落键要准时。',4,'R1 L1',1,'rest'],
+['教堂管风琴','F（Fa）· 右手 4 指','高音谱表第一间的 F 在一组三颗黑键左侧。右手无名指落下时，小指也保持放松。',4,'R4',2],
+['扬基歌','双手 4 指 · 强弱对比','左手无名指对准低音 G，右手无名指对准 F。换手时仍然听清每一小节的强拍。',2,'R4 L4',1],
+['把我带回弗吉尼故乡','弱拍起音 · 切分节奏','用左手练习切分。轻声数四拍，第二拍弹下去的音一直保持到第三拍结束。',4,'L3',1,'sync'],
+['摘棉花的老人','延音线 · 过小节不重弹','弧线连接两个相同音高时，只弹第一个音，把两个音的时值相加。先看清弧线的终点再松手。',4,'R4',2,'tie'],
+['《自新大陆》交响曲主题','高音 G（Sol）· 右手 5 指','高音谱表第二线是 G。右手拇指在中央 C，小指放到右侧第四个白键上，手腕别向外翻。',4,'R5',2],
+['军号响','右手 1、3、5 指 · 分解练习','先摆好右手五指位置。拇指、中指和小指分别对应 C、E、G，每次只动需要弹奏的手指。',4,'R1 R3 R5',1,'finger'],
+['划呀划','三四拍 · 均匀交替','左右手轮流弹，第一拍稍重。数到三时准备好下一小节的第一拍。',3,'R5 L4',1],
+['有谁知道我的忧愁','长音与呼吸 · 双手换音','每个长音都要数完整。准备换手时，留意新音在高音谱表还是低音谱表。',4,'L4 R5',2],
+['乘黄包车','低音 F（Fa）· 左手 5 指','低音谱表第四线是 F。左手拇指对准中央 C，小指轻轻落到左侧第四个白键上。',4,'L5',1],
+['班卓琴手','左手 5、3、1 指 · 分解练习','左手小指、中指和拇指分别对应 F、A、中央 C。练习时手掌保持稳定，三个音尽量一样清楚。',4,'L5 L3 L1',1,'finger'],
+['公主圆舞曲','三四拍 · 强、弱、弱','每小节第一拍轻轻落稳，然后用两个轻拍带过。左右手交换时继续保持三拍的律动。',3,'L5 R5',1]
+];
+// Basic mechanical drills only. Each task repeats one concept for four bars.
+function drill(i){
+ const [,,,meter,pattern,len,kind]=lessons[i],seq=pattern.split(' '),ev=[];
+ let count=kind==='finger'?3:4;
+ for(let b=0;b<count;b++){
+ let lengths=kind==='sync'?[1,2,1]:kind==='rest'?[[1,-1,1,-1],[2,-2],[-4],[1,-1,1,-1]][b]:Array(meter/len).fill(len);
+ let t=b*meter;
+ for(const d of lengths){
+ const [h,f]=seq[kind==='finger'?b:ev.filter(e=>e.m).length%seq.length],m=d>0?pitch[4+(h==='R'?1:-1)*(f-1)]:0;
+ ev.push({t,d:Math.abs(d),h,m,f:+f,tie:kind==='tie'&&t%8===2,cont:kind==='tie'&&t%8===4});t+=Math.abs(d)
+ }}
+ return {ev,meter,count}
+}
 
-export default function build(book, { asset, samples, loader }) {
-  const files = readdirSync(join(import.meta.dirname, 'art')).filter(f => f.endsWith('.webp')).sort();
-  if (files.length !== book.lessons) throw new Error('Check the number of Thompson lesson illustrations');
-  const art = files.map(file => asset('lesson-' + file, read('art/' + file, null)));
-  const sound = samples(54, 69);
-  const tick = asset('click.wav', read('click.wav', null));
-  const html = read('ui.html') + '<script>\n' + read('app.js') + '\n' + loader + '\n</script></body></html>';
-  const dynamicIcons = 'play pause volume-x volume-2 check chevron-down chevron-up circle-check music-2 rotate-ccw repeat-1 repeat book-open x menu';
-  const names = [...html.matchAll(/\bi="([\w-]+)"/g)].map(match => match[1]);
-  const icons = {};
-  for (const name of new Set([...names, ...dynamicIcons.split(' ')])) {
-    icons[name] = dependency('lucide-static/icons/' + name + '.svg').replace(/^[^]*?<svg/, '<svg');
-  }
-  const license = ['lucide-static/LICENSE', '@vexflow-fonts/bravura/LICENSE.txt']
-    .map(file => dependency(file)).join('\n').replaceAll('--', '—');
-  return html
-    .replace('@FONT@', read('symbols.woff2', 'base64'))
-    .replace('@DATA@', () => JSON.stringify({ icons, art, sound, tick }))
-    .replace('</body>', () => '<!--\n' + license + '\n--></body>');
+export default function build(book, assets) {
+  return buildBook(book, assets, {
+    firstSample: 54, lastSample: 69,
+    stages: [[0,'认识中央 C'],[4,'食指登场'],[8,'中指登场'],[12,'无名指登场'],[20,'五指练习']],
+    lessons: lessons.map(([title, focus, tip], i) => [title, focus, tip, drill(i)]),
+    publisher: '1yk56ywnx7xsh'
+  });
 }

@@ -62,8 +62,10 @@ try {
       for (const book of item.books) {
         await page.click('a[href="./' + book.slug + '/"]');
         await check(path + book.slug + '/');
-        if (item.slug === 'thompson' && book.slug === '1') {
+        if (item.slug === 'thompson') {
           assert.equal(await page.locator('#list button').count(), book.lessons);
+          assert.equal(await page.title(), '小汤 ' + book.slug + ' · Piano44');
+          assert.equal(await page.locator('#list .stage').count(), 5);
           if (!await page.isVisible('aside .brand a') || width < 1021) await page.click('#navBtn');
           await page.click('.book a');
         } else {
@@ -99,14 +101,25 @@ try {
       await page.click('header a');
       await check('');
     }
-    await page.click('.start');
+    await page.click('.start[data-book="1"]');
     await check('series/thompson/1/');
     await page.evaluate(() => localStorage.setItem('qinyu.primer.v1', JSON.stringify({ done: { 0: true } })));
     await page.goBack();
     await page.waitForSelector('small:text("1 of 27 lessons completed")');
     await page.click('#language');
     await page.waitForSelector('small:text("已完成 1 / 27 课")');
-    assert.equal(await page.innerText('.start span'), '继续练习');
+    assert.equal(await page.innerText('.start span'), '继续第一册');
+    await page.click('.start[data-book="2"]');
+    await check('series/thompson/2/');
+    await page.click('#next');
+    await page.goBack();
+    await page.waitForSelector('small:text("已完成 0 / 34 课")');
+    assert.equal(await page.innerText('.start[data-book="2"] span'), '继续第二册');
+    await page.click('.start[data-book="2"]');
+    await check('series/thompson/2/');
+    assert.equal(await page.innerText('#title'), '捉人游戏');
+    await page.goBack();
+    await page.waitForSelector('small:text("已完成 1 / 27 课")');
     await page.reload();
     assert.equal(await page.getAttribute('html', 'lang'), 'zh-CN');
     assert.deepEqual(errors, []);

@@ -4,7 +4,7 @@
       "slug": "thompson",
       "title": "小汤 · 简易钢琴教程",
       "english": "John Thompson’s Easiest Piano Course",
-      "description": "从中央 C 开始，逐步认识五线谱，练习节拍和双手配合。",
+      "description": "从中央 C 和五指练习开始，逐步学习八分音符、黑键、双音与和弦。",
       "cover": "series/thompson/1/art/01.webp",
       "books": [
         {
@@ -16,9 +16,19 @@
           "storageKey": "qinyu.primer.v1",
           "english": "Book 1",
           "descriptionEn": "Build up from your thumbs to all five fingers in five stages. Each lesson includes a demonstration, guided practice and rhythm exercises."
+        },
+        {
+          "slug": "2",
+          "title": "第二册",
+          "lessons": 34,
+          "cover": "series/thompson/2/cover.webp",
+          "description": "练习八分音符、升降记号和新手位，再用双音与和弦练习双手配合。",
+          "storageKey": "qinyu.thompson.2.v1",
+          "english": "Book 2",
+          "descriptionEn": "Learn eighth notes, sharps, flats and new hand positions. Practice playing intervals and chords with both hands."
         }
       ],
-      "descriptionEn": "Start at middle C and learn to read music, keep time and play with both hands."
+      "descriptionEn": "Start at middle C and build up to eighth notes, black keys, intervals and chords."
     }
   ],
   "pieces": [

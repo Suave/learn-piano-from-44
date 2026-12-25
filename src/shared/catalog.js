@@ -16,10 +16,13 @@ function showProgress(english) {
       for (let i = 0; i < count; i++) {
         if (state.done?.[i + (state.custom?.[i] ? '-xml' : '')]) completed++;
       }
-      link.querySelector('span').textContent = english ? 'Continue' : '继续练习';
-      link.closest('article').querySelector('small').textContent = english
+      const buttonText = link.querySelector('span');
+      const countText = link.closest('article').querySelector('small[data-book="' + link.dataset.book + '"]');
+      const prefix = english ? countText.dataset.titleEn : countText.dataset.title;
+      buttonText.textContent = english ? (prefix ? 'Continue ' + prefix : 'Continue') : '继续' + (prefix || '练习');
+      countText.textContent = (prefix ? prefix + ' · ' : '') + (english
         ? completed + ' of ' + count + ' lessons completed'
-        : '已完成 ' + completed + ' / ' + count + ' 课';
+        : '已完成 ' + completed + ' / ' + count + ' 课');
     } catch {
       // The default links work without browser storage.
     }

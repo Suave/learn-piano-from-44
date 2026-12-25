@@ -88,3 +88,18 @@ li p { margin:9px 0 0; font-size:13px }
   #language svg { display:none }
   #language { min-width:40px }
 }
+.counts,.links { display:flex; flex-wrap:wrap; gap:8px 16px }
+.start+.start { color:var(--green); background:transparent; box-shadow:inset 0 0 0 1px var(--green) }
+.start+.start:hover { background:#ffffff80 }
+@media(max-width:920px) {
+  .links { gap:12px }
+  .start { padding:10px 14px; gap:6px }
+}
+@media(max-width:480px) {
+  .counts { gap:3px 12px }
+  .counts small { font-size:12px }
+  .links { gap:10px }
+  .start { flex:1; white-space:nowrap; justify-content:center; padding-inline:8px }
+  .more { width:100%; text-align:center; margin-top:3px }
+  .start svg { display:none }
+}
