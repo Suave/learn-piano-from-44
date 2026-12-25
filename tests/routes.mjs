@@ -64,10 +64,36 @@ try {
         await check(path + book.slug + '/');
         if (item.slug === 'thompson') {
           assert.equal(await page.locator('#list button').count(), book.lessons);
-          assert.equal(await page.title(), '小汤 ' + book.slug + ' · Piano44');
+          assert.equal(await page.title(), 'Thompson Book ' + book.slug + ' · Piano44');
+          assert.equal(await page.getAttribute('html', 'lang'), 'en');
+          assert.equal(await page.innerText('#language'), '中文');
+          assert.doesNotMatch(await page.textContent('#list'), /[\u4e00-\u9fff]/);
           assert.equal(await page.locator('#list .stage').count(), 5);
+          for (const id of ['tip', 'guide', 'speed', 'loop', 'volume']) {
+            await page.click('#' + id);
+            assert.doesNotMatch(await page.innerText('#modal'), /[\u4e00-\u9fff]|undefined/);
+            assert(await page.evaluate(() => $('modal').scrollWidth <= $('modal').clientWidth));
+            await page.click('#close');
+          }
+          await page.click('#modes button:nth-child(2)');
+          await page.click('#keys .target');
+          const position = await page.getAttribute('.note.current', 'data-t');
+          assert(+position > 0);
+          await page.click('#language');
+          assert.equal(await page.title(), '小汤 ' + book.slug + ' · Piano44');
+          assert.equal(await page.innerText('#modes .on'), '跟弹');
+          assert.equal(await page.getAttribute('.note.current', 'data-t'), position);
+          await page.click('#language');
+          assert.equal(await page.innerText('#modes .on'), 'Follow');
+          assert.equal(await page.getAttribute('.note.current', 'data-t'), position);
+          assert.doesNotMatch((await page.innerText('main')).replace('中文', ''), /[\u4e00-\u9fff]/);
+          await page.reload();
+          assert.equal(await page.getAttribute('html', 'lang'), 'en');
+          await page.click('#language');
           if (!await page.isVisible('aside .brand a') || width < 1021) await page.click('#navBtn');
           await page.click('.book a');
+          assert.equal(await page.innerText('h1'), item.title);
+          await page.click('#language');
         } else {
           await page.goBack();
         }

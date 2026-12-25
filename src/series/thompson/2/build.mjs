@@ -1,3 +1,4 @@
+import english from './en.mjs';
 import buildBook from '../build.mjs';
 
 // Original four-bar drills. Thumb positions count white keys from middle C.
@@ -116,8 +117,8 @@ const lessons = [
 
 export default function build(book, assets) {
   return buildBook(book, assets, {
-    firstSample:48, lastSample:72, lessons,
-    stages:[[0,'八分音符'],[6,'黑键与调号'],[14,'扩展音域'],[21,'双音与和弦'],[30,'综合视奏']],
+    english, firstSample:48, lastSample:72, lessons,
+    stages:[[0,'八分音符','Eighth notes'],[6,'黑键与调号','Key signatures'],[14,'扩展音域','Wider range'],[21,'双音与和弦','Intervals and chords'],[30,'综合视奏','Sight-reading']],
     publisher:'3et1gzbmn6ymp'
   });
 }

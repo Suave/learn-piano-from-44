@@ -1,9 +1,19 @@
 'use strict';
-const {icons,art,sound,tick,storageKey,firstSample,lessons,stages,publisher,book}=@DATA@;
+const {icons,art,sound,tick,storageKey,firstSample,lessons,lessonsEn,stages,publisher,book}=@DATA@;
 const second=book==='2',stageOf=i=>stages.findLastIndex(([start])=>i>=start);
-const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0'),hands={L:'左手',R:'右手'},finger=['','拇指','食指','中指','无名指','小指'];
+const $=id=>document.getElementById(id),pad=n=>String(n).padStart(2,'0');
+let english=false;
+const tr=(zh,en)=>english?en:zh;
+const handName=h=>h==='L'?tr('左手','Left hand'):tr('右手','Right hand');
+const fingerName=f=>tr(['','拇指','食指','中指','无名指','小指'],['','thumb','index','middle','ring','little'])[f];
+const lessonText=j=>tr(lessons,lessonsEn)[j];
+const stageName=s=>stages[s][english?2:1];
+const lessonNumber=()=>tr('第 '+pad(i+1)+' 课','Lesson '+pad(i+1));
+const beats=d=>tr(d+' 拍',d===.5?'½ beat':d+(d===1?' beat':' beats'));
+const storageWarning=()=>tr('当前浏览器无法保存进度，本次练习仍可继续。','This browser can’t save your progress. You can still practice.');
 const pitch=second?[48,50,52,53,55,57,59,60,62,64,65,67,69,71,72]:[53,55,57,59,60,62,64,65,67];
-const dur={0.5:'八分',1:'四分',2:'二分',3:'附点二分',4:'全'};
+const durationName=d=>tr({0.5:'八分',1:'四分',2:'二分',3:'附点二分',4:'全'}[d]+'音符',
+ {0.5:'Eighth note',1:'Quarter note',2:'Half note',3:'Dotted half note',4:'Whole note'}[d]);
 const whiteKeys=second?'ZXCVBNMQWERTYUI':'ASDFGHJKL',blackKeys='SDGHJ23567';
 const shortcuts=new Map();
 const tones=n=>n?.m?[n,...(n.extra||[])]:[];
@@ -14,7 +24,7 @@ const solfege=m=>['Do','Re','Mi','Fa','Sol','La','Si']['CDEFGAB'.indexOf(letter(
 let beatStep=1;
 let state={i:0,hint:0,done:{},custom:{},mode:0,vol:.76,bpm:72,met:true},storage=true;
 try{Object.assign(state,JSON.parse(localStorage.getItem(storageKey))||{})}catch{storage=false}
-function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{storage=false;$('caption').textContent='当前浏览器无法保存进度，本次练习仍可继续。'}}
+function save(){try{localStorage.setItem(storageKey,JSON.stringify(state))}catch{storage=false;$('caption').textContent=storageWarning()}}
 const pending=new Map();
 let {i,mode,hint}=state,part='',loop=0,anchor=0,score,events,meter,end,pos=0,page=-1,per=4,running=false,ac,master,bank=[],ready,voices=new Set(),timer,origin,scheduled,stamp=0,feedback=0,notifyTimer,feedbackTimer,marks={},startAt=0,complete=false,allowDone=false;
 const which=t=>Math.min(score.count-1,Math.floor(Math.max(0,t)/meter)),cur=t=>events.find(n=>n.t<=t&&t<n.t+n.d),isNote=n=>n&&n.m&&!n.cont,spd=()=>60/state.bpm,lo=()=>loop===2?anchor*meter:0,hi=()=>loop===2?lo()+meter:end;
@@ -32,29 +42,45 @@ const thumbnails=new IntersectionObserver(entries=>{
 function nav(scroll=false){
  thumbnails.disconnect();
  let html='',total=0;
- lessons.forEach(([name],j)=>{
+ lessons.forEach((_,j)=>{
+ const [name]=lessonText(j);
  const s=stageOf(j),key=j+(state.custom[j]?'-xml':''),done=state.done[key];
  if(done)total++;
  if(j===0||stageOf(j-1)!==s){
  const group=lessons.map((_,k)=>k).filter(k=>stageOf(k)===s);
- html+='<div class="stage">第'+ '一二三四五'[s]+'阶段　'+stages[s][1]+'<span>'+group.filter(k=>state.done[k+(state.custom[k]?'-xml':'')]).length+' / '+group.length+'</span></div>'
+ html+='<div class="stage">'+tr('第'+'一二三四五'[s]+'阶段　','Stage '+(s+1)+' · ')+stageName(s)+'<span>'+group.filter(k=>state.done[k+(state.custom[k]?'-xml':'')]).length+' / '+group.length+'</span></div>'
  }
  html+='<button title="'+name+'" data-id="'+j+'" class="lesson '+(i===j?'active':'')+'" aria-current="'+(i===j?'step':'false')+'"><small>'+pad(j+1)+'</small><img alt="" decoding="async" fetchpriority="low" data-src="'+art[j]+'"><strong>'+name+'</strong>'+(done?icons['circle-check']:'<span class="ring"></span>')+'</button>'
  });
  $('list').innerHTML=html;
  $('list').querySelectorAll('img').forEach(img=>thumbnails.observe(img));
- $('progress').textContent='已完成 '+total+' / '+lessons.length;$('fill').style.width=total/lessons.length*100+'%';
+ $('progress').textContent=tr('已完成 '+total+' / '+lessons.length,total+' / '+lessons.length+' done');$('fill').style.width=total/lessons.length*100+'%';
  if(scroll){let a=$('list').querySelector('.active');if(a.offsetTop<$('list').scrollTop+140||a.offsetTop+75>$('list').scrollTop+$('list').clientHeight+110)$('list').scrollTop=Math.max(0,a.offsetTop-$('list').offsetTop-85)}
 }
 function showNav(yes){if(yes&&running){stop();paint()}document.body.classList.toggle('open',yes);$('veil').hidden=!yes;if(yes)nav(true)}
 $('navBtn').onclick=()=>showNav(true);$('hideNav').onclick=$('veil').onclick=()=>showNav(false);
 $('list').onclick=e=>{let b=e.target.closest('button');if(b)load(+b.dataset.id)};
+function lessonHeader(){
+ const [name,focus]=lessonText(i);
+ $('title').textContent=name;
+ $('focus').textContent=focus;
+ $('source').textContent=(state.custom[i]?tr('已导入乐谱','Imported score'):tr('课前基础练习','Warm-up'))+tr('　·　',' · ')+meter+'/4'+tr(' 拍','');
+ $('stage').textContent=stageName(stageOf(i));
+ $('number').textContent=lessonNumber()
+}
 function load(j){
  stop();showNav(false);i=state.i=j;part='';loop=0;anchor=0;score=state.custom[i]||lessons[i][3];meter=score.meter;end=meter*score.count;
  beatStep=score.ev.some(n=>n.d===.5) ? .5 : 1;
- $('title').textContent=lessons[i][0];$('focus').textContent=lessons[i][1];$('source').textContent=(state.custom[i]?'已导入乐谱':'课前基础练习')+'　·　'+meter+'/4 拍';$('art').src=art[i];$('stage').textContent=stages[stageOf(i)][1];$('number').textContent='第 '+pad(i+1)+' 课';$('prev').disabled=!i;$('next').disabled=i===lessons.length-1;
+ lessonHeader();$('art').src=art[i];$('prev').disabled=!i;$('next').disabled=i===lessons.length-1;
  $('part').value='';$('handLabel').hidden=new Set(score.ev.flatMap(tones).map(n=>n.h)).size<2;
  keyboard();$('hint').selectedIndex=hint;nav(true);setMode(mode);save()
+}
+function caption(){
+ $('caption').textContent=!storage?storageWarning():mode===0
+  ?tr('点音符试听或定位，空格键播放或暂停。金色圆点标记中央 C。','Tap a note to hear it and move there. Press Space to play or pause. The gold dot marks middle C.')
+  :mode===1
+   ?second?shortcutHint():tr('按对琴键后自动前进。可用屏幕、MIDI 或电脑键盘 A S D F G H J K L。','Play the right key to advance. Use the screen, MIDI or the A S D F G H J K L keys.')
+   :tr('按播放后先数一小节。跟着拍点弹，休止时不按键。','Press Play and count one bar. Play on the beat and stay silent during rests.')
 }
 function setMode(m){
  stop();mode=state.mode=m;marks={};complete=false;pos=lo();page=-1;feedback=0;allowDone=true;
@@ -65,7 +91,7 @@ function setMode(m){
  });
  if(mode===1){pos=nextNote(pos);if(pos>=hi()){loop=0;pos=nextNote(0)}}
  [...$('modes').children].forEach((b,j)=>{b.classList.toggle('on',m===j);b.setAttribute('aria-pressed',j===m)});
- $('caption').textContent=storage?['点音符试听或定位，空格键播放或暂停。金色圆点标记中央 C。',second?shortcutHint():'按对琴键后自动前进。可用屏幕、MIDI 或电脑键盘 A S D F G H J K L。','按播放后先数一小节。跟着拍点弹，休止时不按键。'][m]:'当前浏览器无法保存进度。';
+ caption();
  save();paint()
 }
 $('prev').onclick=()=>load(i-1);$('next').onclick=()=>load(i+1);
@@ -110,7 +136,7 @@ function draw(){
     const d=n.d,gw=unit*space(d),u=cursor+gw/2,dx=d===4?9:6;
     cursor+=gw;
     const notes=onStaff(n,h),hand=notes[0]?.h||h,interactive=notes.length||!n.m;
-    if(interactive)s+='<g class="note '+hand+'" data-t="'+n.t+'" tabindex="0" role="button" aria-label="第'+(b+1)+'小节第'+(n.t%meter+1)+'拍"><rect class="band" x="'+(u-gw/2)+'" y="'+(y-36)+'" width="'+gw+'" height="74" rx="8" fill="transparent"/><g class="sym">';
+    if(interactive)s+='<g class="note '+hand+'" data-t="'+n.t+'" tabindex="0" role="button" aria-label="'+tr('第'+(b+1)+'小节第'+(n.t%meter+1)+'拍','Bar '+(b+1)+', beat '+(n.t%meter+1))+'"><rect class="band" x="'+(u-gw/2)+'" y="'+(y-36)+'" width="'+gw+'" height="74" rx="8" fill="transparent"/><g class="sym">';
     else s+='<g fill="#88918a">';
     if(!notes.length){
      s+=glyph(u-dx,y-(d===4?10:0),d===4?'e4e3':d===.5?'e4e6':d===1?'e4e5':'e4e4');
@@ -135,7 +161,7 @@ function draw(){
      }
      if(!n.cont&&(hint!==2||hand!==h)){
       const fingers=hint===2?'':notes.map(p=>p.f).join('·');
-      s+=label(u,h==='R'?17:180,(hand===h?'':'左 ')+fingers,hand==='R'?'#ce602e':'#197c9b',notes.length>1?11:13);
+      s+=label(u,h==='R'?17:180,(hand===h?'':tr('左 ','LH '))+fingers,hand==='R'?'#ce602e':'#197c9b',notes.length>1?11:13);
      }
      if(n.accent)s+='<path d="M'+(u-6)+' '+(h==='R'?26:163)+'l12 3 -12 3" stroke="currentColor" fill="none" stroke-width="1.6"/>';
      if(n.tie||n.cont){
@@ -160,7 +186,7 @@ function handView(h,n){
  p+='<path d="M40 111Q31 104 23 89L8 65Q3 56 11 51Q19 46 26 55L32 64V24Q32 12 42 12Q52 12 52 24V48L55 14Q55 3 65 3Q75 3 75 14V48L78 21Q78 10 88 10Q98 10 98 21V56L101 39Q101 28 111 28Q121 28 121 39V75Q121 99 106 111Q73 124 40 111Z" fill="currentColor" fill-opacity=".075" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>';
  for(const f of active){let [x,y]=fingers[f-1];p+='<circle cx="'+x+'" cy="'+y+'" r="11" fill="currentColor"/>'}
  p+='</g>';fingers.forEach(([x,y],j)=>p+=label(reverse?134-x:x,y+4,j+1,active.includes(j+1)?'white':'currentColor',13));
- return p+'</svg><span>'+hands[h]+'</span>'
+ return p+'</svg><span>'+handName(h)+'</span>'
 }
 function keyboard(){
  const used=score.ev.flatMap(tones).map(p=>natural(p.m));
@@ -175,11 +201,11 @@ function keyboard(){
   if(m<white[0]||m>white.at(-1))continue;
   const b=document.createElement('button');
   b.className='key'+(k<0?' black':'');b.dataset.m=m;b.id='k'+m;
-  if(key){shortcuts.set(key,m);b.title='电脑键盘 '+key}
+  if(key){shortcuts.set(key,m);b.title=tr('电脑键盘 ','Computer key ')+key}
   b.innerHTML='<b></b>';
   if(k<0)b.style.left=(white.filter(p=>p<m).length/white.length*100)+'%';
   else b.innerHTML+='<span>'+nameOf(m)+'</span><small>'+solfege(m)+'</small>';
-  b.setAttribute('aria-label',(k<0?'黑键 '+m:nameOf(m)+(Math.floor(m/12)-1))+(key?' · '+key:''));
+  b.setAttribute('aria-label',(k<0?tr('黑键 ','Black key ')+m:nameOf(m)+(Math.floor(m/12)-1))+(key?' · '+key:''));
   $('keys').append(b)
  }
 }
@@ -187,20 +213,22 @@ function shortcutHint(){
  const keys=[...shortcuts];
  const whites=keys.filter(([,m])=>pitch.includes(m)).map(([key])=>key);
  const blacks=keys.filter(([,m])=>!pitch.includes(m)&&events.some(n=>tones(n).some(p=>p.m===m)));
- const mapping=blacks.map(([key,m])=>nameOf(m)+(Math.floor(m/12)-1)+' 用 '+key);
- const help=events.some(n=>n.extra?.length)?'和弦可逐个按齐。':'';
+ const mapping=blacks.map(([key,m])=>nameOf(m)+(Math.floor(m/12)-1)+tr(' 用 ',' = ')+key);
+ const help=events.some(n=>n.extra?.length)?tr('和弦可逐个按齐。',' You can play chord notes one at a time.'):'';
+ if(english)return 'White keys from left to right: '+whites.join(' ')+'. Q is middle C.'+(mapping.length?' '+mapping.join(', ')+'.':'')+help;
  return '白键从左到右 '+whites.join(' ')+'，Q 是中央 C。'+(mapping.length?mapping.join('，')+'。':'')+help
 }
 function describe(n){
  const notes=tones(n);
  if(notes.length===1){
   const sol=(n.m===66?'升':n.m===58||n.m===70?'降':'')+solfege(n.m);
-  return hands[n.h]+' '+n.f+' 指 · '+finger[n.f]+(hint===0?'　'+nameOf(n.m)+' ('+sol+')':'');
+  if(english)return handName(n.h)+' · '+n.f+' ('+fingerName(n.f)+')'+(hint===0?' · '+nameOf(n.m)+' ('+solfege(n.m)+(n.m===66?' sharp':n.m===58||n.m===70?' flat':'')+')':'');
+  return handName(n.h)+' '+n.f+' 指 · '+fingerName(n.f)+(hint===0?'　'+nameOf(n.m)+' ('+sol+')':'');
  }
  return ['L','R'].map(h=>{
   const group=notes.filter(p=>p.h===h);
-  return group.length?hands[h]+' '+group.map(p=>p.f).join('、')+' 指'+(hint===0?' '+group.map(p=>nameOf(p.m)).join('+'):''):''
- }).filter(Boolean).join('　');
+  return group.length?tr(handName(h),h==='L'?'LH':'RH')+' '+group.map(p=>p.f).join(tr('、',', '))+tr(' 指','')+(hint===0?' '+group.map(p=>nameOf(p.m)).join('+'):''):''
+ }).filter(Boolean).join(tr('　','  ·  '));
 }
 function say(s,bad=false,ms=0){clearTimeout(feedbackTimer);if(ms)feedbackTimer=setTimeout(()=>{feedback=0;paint()},ms+15);feedback=ms?performance.now()+ms:0;$('message').textContent=s;$('message').classList.toggle('bad',bad)}
 function paint(){
@@ -208,8 +236,8 @@ function paint(){
  const n=cur(pos<0?startAt:pos),bar=which(pos<0?startAt:pos),beat=(Math.floor(pos)%meter+meter)%meter,notes=tones(n);
  document.querySelectorAll('.note').forEach(g=>{let t=+g.dataset.t;g.classList.toggle('current',!!n&&n.t===t&&pos>=0);for(let c of ['correct','missed'])g.classList.toggle(c,marks[t]===c)});
  $('beats').innerHTML=Array.from({length:meter},(_,j)=>'<b class="'+(j===beat&&pos<end?'now':'')+'">'+(j+1)+'</b>').join('');
- $('bar').textContent=pos<0?'预备拍':(bar+1)+' / '+score.count+' 小节';
- $('duration').textContent=pos<0?'准备开始':n?(n.cont?'延续':n.m?dur[n.d]+'音符':'休止')+' · '+n.d+' 拍':'已结束';
+ $('bar').textContent=pos<0?tr('预备拍','Count-in'):tr('','Bar ')+(bar+1)+' / '+score.count+tr(' 小节','');
+ $('duration').textContent=pos<0?tr('准备开始','Get ready'):n?(n.cont?tr('延续','Tied'):n.m?durationName(n.d):tr('休止','Rest'))+' · '+beats(n.d):tr('已结束','Finished');
  for(const [h,id] of [['L','left'],['R','right']]){
  const el=$(id);el.hidden=hint===2;el.classList.toggle('off',!notes.some(p=>p.h===h));if(hint!==2)el.innerHTML=handView(h,n)
  }
@@ -219,13 +247,23 @@ function paint(){
   b.querySelector('b').textContent=active?active.f:'';
   b.querySelectorAll('span,small').forEach(el=>el.hidden=hint!==0)
  }
- let text=pos<0?'准备 · '+(beat+1):!n?mode===0?'示范结束，试试跟弹吧':complete?'练习完成，再来一遍吧':'本轮结束，再练一次吧':n.cont?'保持，不用重新弹':!n.m?'休止 · 等待 '+n.d+' 拍':hint===2?'看谱弹奏':describe(n);
- if(mode===2&&!running&&pos<end)text='点击播放，先听一小节预备拍';
+ let text;
+ if(pos<0)text=tr('准备 · ','Ready · ')+(beat+1);
+ else if(!n){
+  if(mode===0)text=tr('示范结束，试试跟弹吧','Demo finished. Try Follow mode.');
+  else if(part)text=tr('分手练习结束，试试双手吧','Now try both hands together.');
+  else if(complete)text=tr('练习完成，再来一遍吧','Lesson complete! Play again?');
+  else if(mode===1)text=tr('已到结尾，从头练完即可打勾','Play from the start to complete this lesson.');
+  else text=tr('本轮结束，再练一次吧','End of this round. Try again.');
+ }else if(n.cont)text=tr('保持，不用重新弹','Keep holding the note');
+ else if(!n.m)text=tr('休止 · 等待 ','Rest · ')+beats(n.d);
+ else text=hint===2?tr('看谱弹奏','Play from the score'):describe(n);
+ if(mode===2&&!running&&pos<end)text=tr('点击播放，先听一小节预备拍','Press Play for a one-bar count-in.');
  if(performance.now()>feedback)say(text);
- $('play').innerHTML=icons[running?'pause':'play'];$('play').title=running?'暂停':mode===1&&pos<end?'试听当前音':pos>=end?'重新开始':'播放';
- $('speed').querySelector('b').textContent=state.bpm+' BPM';$('speed').querySelector('small').textContent=state.bpm<65?'慢速':state.bpm>85?'快速':'正常';
+ $('play').innerHTML=icons[running?'pause':'play'];$('play').title=running?tr('暂停','Pause'):mode===1&&pos<end?tr('试听当前音','Hear current note'):pos>=end?tr('重新开始','Restart'):tr('播放','Play');
+ $('speed').querySelector('b').textContent=state.bpm+' BPM';$('speed').querySelector('small').textContent=state.bpm<65?tr('慢速','Slow'):state.bpm>85?tr('快速','Fast'):tr('正常','Normal');
  $('metro').classList.toggle('on',state.met);$('metro').setAttribute('aria-pressed',state.met);
- $('loop').classList.toggle('on',!!loop);$('loop').innerHTML=icons[loop===2?'repeat-1':'repeat']+'<span>'+['循环','整段','单节'][loop]+'</span>';
+ $('loop').classList.toggle('on',!!loop);$('loop').innerHTML=icons[loop===2?'repeat-1':'repeat']+'<span>'+tr(['循环','整段','单节'],['Loop','All','Bar'])[loop]+'</span>';
  $('back').disabled=!bar;$('forward').disabled=bar===score.count-1;
 }
 let ro=new ResizeObserver(()=>{page=-1;paint()});
@@ -251,7 +289,7 @@ function finish(){
  if(mode!==0&&allowDone&&!part&&loop!==2&&events.filter(isNote).every(n=>marks[n.t]==='correct')){
  state.done[doneKey()]=true;complete=true;save();nav()
  }
- paint();if(mode!==0&&part)say('分手练习结束，试试双手吧');else if(mode===1&&!complete)say('已到结尾，从头练完即可打勾')
+ paint()
 }
 function runBeat(t){
  if(Number.isInteger(t)&&(state.met||t<startAt))tone(t%meter===0?1:2,.15,origin+t*spd());
@@ -263,7 +301,7 @@ function runBeat(t){
 function update(){
  let t=(ac.currentTime-origin)/spd();
  if(mode===2&&t>=startAt)for(let n of events){
- if(isNote(n)&&n.t>=startAt&&n.t<hi()&&!marks[n.t]&&t>n.t+.4){marks[n.t]='missed';say('错过这一拍',true,320);paint()}
+ if(isNote(n)&&n.t>=startAt&&n.t<hi()&&!marks[n.t]&&t>n.t+.4){marks[n.t]='missed';say(tr('错过这一拍','Missed beat'),true,320);paint()}
  }
  if(t>=hi()){
  if(!loop){finish();return}
@@ -306,24 +344,24 @@ function hit(m){
     .sort((a,b)=>Math.abs(a.t-t)-Math.abs(b.t-t));
   // At fast tempos two adjacent eighth notes can both be within 160 ms.
   n=nearby.find(x=>!marks[x.t]&&Math.abs(x.t-t)*spd()<=.16&&tones(x).some(p=>p.m===m))||nearby[0];
-  if(!n){say(cur(t)?.m?'等下一拍':'休止时不弹',true,450);allowDone=false;return}
-  if(marks[n.t]){say('这一拍已经弹过了',true,450);allowDone=false;return}
+  if(!n){say(cur(t)?.m?tr('等下一拍','Wait for the next beat'):tr('休止时不弹','Stay silent during the rest'),true,450);allowDone=false;return}
+  if(marks[n.t]){say(tr('这一拍已经弹过了','You already played this beat'),true,450);allowDone=false;return}
  }
  const notes=tones(n);
  if(!notes.some(p=>p.m===m)){
   if(mode===2)allowDone=false;
-  say(mode===1?'再试一次，看看音符的位置':'音高不对',true,650);return
+  say(mode===1?tr('再试一次，看看音符的位置','Check the note and try again'):tr('音高不对','Wrong pitch'),true,650);return
  }
  const delta=(t-n.t)*spd();
  if(mode===2&&Math.abs(delta)>.16){
-  marks[n.t]='missed';say(delta<0?'早了一点':'晚了一点',true,450);paint();return
+  marks[n.t]='missed';say(delta<0?tr('早了一点','A little early'):tr('晚了一点','A little late'),true,450);paint();return
  }
  if(notes.length>1){
   const played=pending.get(n.t)||new Set();
   played.add(m);pending.set(n.t,played);
   if(played.size<notes.length){
    const missing=notes.filter(p=>!played.has(p.m));
-   say(hint===0?'还需弹 '+missing.map(p=>nameOf(p.m)).join('、'):'还差 '+missing.length+' 个音',false,850);return
+   say(hint===0?tr('还需弹 ','Also play ')+missing.map(p=>nameOf(p.m)).join(tr('、',', ')):tr('还差 '+missing.length+' 个音',missing.length+(missing.length===1?' more note':' more notes')),false,850);return
   }
   pending.delete(n.t);
  }
@@ -331,86 +369,117 @@ function hit(m){
  if(mode===1){
   pos=nextNote(pos+n.d);feedback=0;
   if(pos>=hi()){if(loop){marks={};pos=nextNote(lo())}else{finish();return}}
- }else say('准确！',false,450);
+ }else say(tr('准确！','Right on time!'),false,450);
  paint()
 }
 $('keys').onpointerdown=e=>{let b=e.target.closest('.key');if(b){e.preventDefault();hit(+b.dataset.m)}};
 $('keys').onclick=e=>{if(e.detail===0&&e.target.closest('.key'))hit(+e.target.closest('.key').dataset.m)};
-$('metro').onclick=()=>{state.met=!state.met;save();paint();if(state.met&&!running)audioInit().then(()=>tone(1,.15));notify(state.met?'节拍器已打开，随示范和节奏练习打拍':'节拍器已关闭，保留预备拍')};
+$('metro').onclick=()=>{state.met=!state.met;save();paint();if(state.met&&!running)audioInit().then(()=>tone(1,.15));notify(state.met?tr('节拍器已打开，随示范和节奏练习打拍','Metronome on for Demo and Rhythm'):tr('节拍器已关闭，保留预备拍','Metronome off. The count-in is still on.'))};
 $('loop').onclick=()=>{
- stop();paint();dialog('循环练习',['关闭循环','循环整段','循环当前小节'].map((v,k)=>'<button class="wide '+(k===loop?'on':'')+'">'+v+'</button>').join(''));
- [...$('info').children].forEach((b,k)=>b.onclick=()=>{closeModal();anchor=which(pos);loop=k;if(k===2&&!events.some(n=>which(n.t)===anchor&&isNote(n))&&mode!==0){loop=0;notify('本小节没有需要重新弹奏的音')}go(lo())})
+ stop();paint();dialog(tr('循环练习','Loop practice'),tr(['关闭循环','循环整段','循环当前小节'],['Loop off','Loop entire exercise','Loop current bar']).map((v,k)=>'<button class="wide '+(k===loop?'on':'')+'">'+v+'</button>').join(''));
+ [...$('info').children].forEach((b,k)=>b.onclick=()=>{closeModal();anchor=which(pos);loop=k;if(k===2&&!events.some(n=>which(n.t)===anchor&&isNote(n))&&mode!==0){loop=0;notify(tr('本小节没有需要重新弹奏的音','No new notes to play in this bar'))}go(lo())})
 };
 $('speed').onclick=()=>{
  let resume=running;stop();paint();
- dialog('练习速度','<p id="tempoText">'+state.bpm+' BPM</p><input id="tempo" aria-label="每分钟拍数" type="range" min="36" max="132" step="1" value="'+state.bpm+'"><p class="row"><button class="sp">慢速 48</button><button class="sp">正常 72</button><button class="sp">快速 96</button></p><button id="apply" class="wide primary">确定</button>');
+ dialog($('speed').title,'<p id="tempoText">'+state.bpm+' BPM</p><input id="tempo" aria-label="'+tr('每分钟拍数','Beats per minute')+'" type="range" min="36" max="132" step="1" value="'+state.bpm+'"><p class="row"><button class="sp">'+tr('慢速 48','Slow 48')+'</button><button class="sp">'+tr('正常 72','Normal 72')+'</button><button class="sp">'+tr('快速 96','Fast 96')+'</button></p><button id="apply" class="wide primary">'+tr('确定','Apply')+'</button>');
  $('tempo').oninput=()=>{$('tempoText').textContent=$('tempo').value+' BPM'};
  $('info').querySelectorAll('button.sp').forEach((b,k)=>b.onclick=()=>{$('tempo').value=[48,72,96][k];$('tempo').oninput()});
  $('apply').onclick=()=>{state.bpm=+$('tempo').value;save();closeModal();paint();if(resume)play()}
 };
-$('volume').onclick=()=>{dialog('音量','<p id="value">'+Math.round(state.vol*100)+'%</p><input type="range" aria-label="音量" min="0" max="100" value="'+Math.round(state.vol*100)+'" id="vol">');$('vol').oninput=()=>{state.vol=+$('vol').value/100;$('value').textContent=$('vol').value+'%';if(master)master.gain.value=state.vol;$('volume').innerHTML=icons[state.vol?'volume-2':'volume-x'];save()}};
-$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('请使用浏览器的全屏功能')}};
+$('volume').onclick=()=>{dialog($('volume').title,'<p id="value">'+Math.round(state.vol*100)+'%</p><input type="range" aria-label="'+$('volume').title+'" min="0" max="100" value="'+Math.round(state.vol*100)+'" id="vol">');$('vol').oninput=()=>{state.vol=+$('vol').value/100;$('value').textContent=$('vol').value+'%';if(master)master.gain.value=state.vol;$('volume').innerHTML=icons[state.vol?'volume-2':'volume-x'];save()}};
+$('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify(tr('请使用浏览器的全屏功能','Please use your browser’s full-screen mode.'))}};
 $('tip').onclick=()=>{
  stop();paint();let t=events.find(n=>isNote(n))?.t;
- dialog('第 '+pad(i+1)+' 课 · 练习提示','<h3>'+lessons[i][1]+'</h3><p>'+lessons[i][2]+'</p><p class="small">'+(state.custom[i]?'当前使用导入乐谱，指法以导入内容和固定手位为准。':'这里是配合本课知识点的基础练习，不含教材原曲。')+'</p><button class="primary wide" id="locate">找到第一个音并试听</button><button class="wide" id="toggle">本课乐谱</button>');
+ const [,focus,tip]=lessonText(i);
+ const note=state.custom[i]
+  ?tr('当前使用导入乐谱，指法以导入内容和固定手位为准。','This lesson uses your imported score. Fingering follows the file and a fixed hand position.')
+  :tr('这里是配合本课知识点的基础练习，不含教材原曲。','This exercise practices the lesson’s main skill. It does not include the original piece from the book.');
+ dialog(lessonNumber()+tr(' · 练习提示',' · Practice tip'),'<h3>'+focus+'</h3><p>'+tip+'</p><p class="small">'+note+'</p>'+
+  '<button class="primary wide" id="locate">'+tr('找到第一个音并试听','Find and hear the first note')+'</button>'+
+  '<button class="wide" id="toggle">'+tr('本课乐谱','Lesson score')+'</button>');
  $('locate').onclick=()=>{closeModal();go(t,true)};$('toggle').onclick=()=>{closeModal();openFile()}
 };
 $('help').onclick=$('guide').onclick=()=>{
- stop();paint();showNav(false);dialog('练习指南','<p>每课提供一个独立的基础训练，曲名用于对照教材。内置练习没有收录教材原曲，点击课名下方的灯泡查看知识卡。</p><p><b>示范</b>　播放当前练习，点音符可以定位试听。<br><b>跟弹</b>　按对就前进，播放键试听当前音。<br><b>节奏</b>　预备一小节后，按节拍弹。系统检查音高与起音时机，前后 160 毫秒内算准确。休止和延音时不用按键。</p><p>不开单节循环，从头完整跟弹或准确完成节奏练习后，目录会自动打勾。分手练习不计整课完成。进度和导入数据只保存在当前浏览器。</p><p><b>提示</b>　入门显示音名、唱名和指法。熟练隐藏音名与唱名。挑战只看五线谱。蓝色代表左手，橙色代表右手。指法仅供参考，无法检测实际用指。</p><p><b>快捷键</b>　'+(second?'白键从 C3 起对应 Z X C V B N M，从中央 C 起对应 Q W E R T Y U I。黑键依次为 S D G H J 和 2 3 5 6 7。键盘随本课音域调整，按键映射保持不变。跟弹时，和弦可以逐个按齐。节奏模式需要在同一时间窗口内按齐。':'A S D F G H J K L 对应从左至右九个白键，G 是中央 C。')+'左右方向键切换小节，空格播放或暂停。</p><button id="pick" class="primary wide">导入本课乐谱</button><p class="small"><a href="https://detail.youzan.com/show/goods?alias='+publisher+'" target="_blank" rel="noopener">上海音乐出版社教材</a>'+(second?'':' · <a href="https://lingshengpiano.wixsite.com/home/single-post/thompson-06" target="_blank" rel="noopener">教学大纲</a>')+'</p><p class="small">琴声取自本地 Piano44 练习页的 Salamander Grand Piano 采样，Alexander Holm，<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>。节拍音效由 Sound 生成。插画由 AI 生成。乐谱字体 Bravura，图标 Lucide。</p>');
+ stop();paint();showNav(false);
+ const shortcuts=second
+  ?tr('白键从 C3 起对应 Z X C V B N M，从中央 C 起对应 Q W E R T Y U I。黑键依次为 S D G H J 和 2 3 5 6 7。键盘随本课音域调整，按键映射保持不变。跟弹时，和弦可以逐个按齐。节奏模式需要在同一时间窗口内按齐。',
+      'Use Z X C V B N M for white keys from C3 and Q W E R T Y U I from middle C. Black keys use S D G H J and 2 3 5 6 7. These shortcuts stay the same as the visible range changes. In Follow mode, play chord notes one at a time if needed. In Rhythm mode, play all of them within the same timing window. ')
+  :tr('A S D F G H J K L 对应从左至右九个白键，G 是中央 C。','A S D F G H J K L play the nine white keys from left to right. G is middle C. ');
+ dialog($('guide').title,
+  tr('<p>每课提供一个独立的基础训练，曲名用于对照教材。内置练习没有收录教材原曲，点击课名下方的灯泡查看知识卡。</p>',
+     '<p>Each lesson has its own warm-up. Titles help you find the lesson in the book. The original pieces are not included. Tap the light bulb under the title for a practice tip.</p>')+
+  tr('<p><b>示范</b>　播放当前练习，点音符可以定位试听。<br><b>跟弹</b>　按对就前进，播放键试听当前音。<br><b>节奏</b>　预备一小节后，按节拍弹。系统检查音高与起音时机，前后 160 毫秒内算准确。休止和延音时不用按键。</p>',
+     '<p><b>Demo</b> plays the exercise. Tap a note to hear it and move there.<br><b>Follow</b> waits for the correct keys. Press Play to hear the current note.<br><b>Rhythm</b> starts with a one-bar count-in. Play the right notes within 160 ms of the beat, early or late. Skip rests and keep holding tied notes.</p>')+
+  tr('<p>不开单节循环，从头完整跟弹或准确完成节奏练习后，目录会自动打勾。分手练习不计整课完成。进度和导入数据只保存在当前浏览器。</p>',
+     '<p>To earn a check mark, play the whole exercise from the start in Follow mode or accurately in Rhythm mode. Single-bar loops and separate hand practice don’t count. Progress and imported scores stay in this browser.</p>')+
+  tr('<p><b>提示</b>　入门显示音名、唱名和指法。熟练隐藏音名与唱名。挑战只看五线谱。蓝色代表左手，橙色代表右手。指法仅供参考，无法检测实际用指。</p><p><b>快捷键</b>　',
+     '<p><b>Hints</b> — Full shows note names, solfège and fingering. Less shows only fingering. None leaves you to read the staff. Blue marks the left hand and orange the right. Fingering is a suggestion. The app can’t detect which fingers you use.</p><p><b>Shortcuts</b> — ')+
+  shortcuts+tr('左右方向键切换小节，空格播放或暂停。','Use the left and right arrows to change bars and Space to play or pause.')+'</p>'+
+  '<button id="pick" class="primary wide">'+tr('导入本课乐谱','Import a score for this lesson')+'</button>'+
+  '<p class="small"><a href="https://detail.youzan.com/show/goods?alias='+publisher+'" target="_blank" rel="noopener">'+tr('上海音乐出版社教材','Shanghai Music Publishing House textbook')+'</a>'+
+  (second?'':' · <a href="https://lingshengpiano.wixsite.com/home/single-post/thompson-06" target="_blank" rel="noopener">'+tr('教学大纲','Syllabus')+'</a>')+'</p>'+
+  '<p class="small">'+tr('琴声取自本地 Piano44 练习页的 Salamander Grand Piano 采样，Alexander Holm，','Piano44 uses Salamander Grand Piano samples by Alexander Holm, ')+
+  '<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a>'+
+  tr('。节拍音效由 Sound 生成。插画由 AI 生成。乐谱字体 Bravura，图标 Lucide。','. Metronome by Sound. AI-generated illustrations. Bravura music font and Lucide icons.')+'</p>');
  $('pick').onclick=()=>{closeModal();openFile()}
 };
 function openFile(){
- showNav(false);stop();paint();dialog('第 '+pad(i+1)+' 课 · 导入乐谱','<p>选择你有权使用的 MusicXML 文件（.musicxml 或 .xml），导入后本课的示范、跟弹和节奏练习都会使用它。文件只在本机读取。</p><p class="small">支持入门单旋律，F3 至 G4 白键，固定 2/4、3/4 或 4/4 拍，整拍时值。请先去掉伴奏、反复记号和装饰音。中央 C 按谱表分手。</p><button class="primary wide" id="choose">选择 MusicXML 文件</button>'+(state.custom[i]?'<button class="wide" id="restore">移除本课导入，恢复基础练习</button>':'')+'<p id="err" role="alert"></p>');
+ showNav(false);stop();paint();
+ dialog(lessonNumber()+tr(' · 导入乐谱',' · Import score'),
+  '<p>'+tr('选择你有权使用的 MusicXML 文件（.musicxml 或 .xml），导入后本课的示范、跟弹和节奏练习都会使用它。文件只在本机读取。','Choose a MusicXML file (.musicxml or .xml) you have permission to use. All three modes will use it for this lesson. The file stays on this device.')+'</p>'+
+  '<p class="small">'+tr('支持入门单旋律，F3 至 G4 白键，固定 2/4、3/4 或 4/4 拍，整拍时值。请先去掉伴奏、反复记号和装饰音。中央 C 按谱表分手。','Use a single melody on white keys from F3 to G4, in 2/4, 3/4 or 4/4 throughout. Notes must last a whole number of beats. Remove accompaniment, repeats and ornaments first. The staff determines which hand plays middle C.')+'</p>'+
+  '<button class="primary wide" id="choose">'+tr('选择 MusicXML 文件','Choose a MusicXML file')+'</button>'+
+  (state.custom[i]?'<button class="wide" id="restore">'+tr('移除本课导入，恢复基础练习','Remove imported score and restore warm-up')+'</button>':'')+'<p id="err" role="alert"></p>');
  $('choose').onclick=()=>$('file').click();if($('restore'))$('restore').onclick=()=>{delete state.custom[i];delete state.done[i+'-xml'];closeModal();load(i)}
 }
 $('import').onclick=openFile;
 function parseXML(str){
  let doc=new DOMParser().parseFromString(str,'application/xml'),parts=[...doc.querySelectorAll('score-partwise>part')],meter,divs,all=[],count;
  const assert=(x,s)=>{if(!x)throw Error(s)},get=(n,q)=>n.querySelector(q)?.textContent.trim();
- assert(parts.length===1||parts.length===2,'请选择包含一至两个声部的未压缩 MusicXML 文件。');
- assert(!doc.querySelector('grace,chord,repeat,transpose,tuplet,unpitched,ornaments'),'请使用没有和弦、反复、移调和装饰音的单旋律。');
+ assert(parts.length===1||parts.length===2,tr('请选择包含一至两个声部的未压缩 MusicXML 文件。','Choose an uncompressed MusicXML file with one or two parts.'));
+ assert(!doc.querySelector('grace,chord,repeat,transpose,tuplet,unpitched,ornaments'),tr('请使用没有和弦、反复、移调和装饰音的单旋律。','Use a single melody without chords, repeats, transposition or ornaments.'));
  parts.forEach((p,index)=>{
  let ms=[...p.querySelectorAll('measure')],bass=false;
- assert(ms.length>0&&ms.length<=200&&(!count||ms.length===count),'请检查乐谱小节数。');count=ms.length;
+ assert(ms.length>0&&ms.length<=200&&(!count||ms.length===count),tr('请检查乐谱小节数。','Check the number of bars in the score.'));count=ms.length;
  ms.forEach((bar,b)=>{
  divs=+get(bar,'divisions')||divs;
  if(get(bar,'clef sign'))bass=get(bar,'clef sign')==='F';
  if(get(bar,'time beats')){
- let num=+get(bar,'time beats');assert([2,3,4].includes(num)&&+get(bar,'time beat-type')===4&&(!meter||meter===num),'只支持固定的二四、三四或四四拍。');meter=num
+ let num=+get(bar,'time beats');assert([2,3,4].includes(num)&&+get(bar,'time beat-type')===4&&(!meter||meter===num),tr('只支持固定的二四、三四或四四拍。','Use a single time signature of 2/4, 3/4 or 4/4.'));meter=num
  }
- assert(meter&&divs,'文件缺少拍号或时值信息。');
+ assert(meter&&divs,tr('文件缺少拍号或时值信息。','The file is missing time signature or duration information.'));
  let offset=0;
  for(let n of bar.children){
  if(!['note','forward','backup'].includes(n.localName))continue;
  let d=+get(n,'duration')/divs;
  if(n.localName==='backup'){offset-=d;continue}
  let t=b*meter+offset;offset+=d;
- assert(Number.isInteger(t)&&Number.isInteger(d)&&d>0&&offset<=meter&&t>=b*meter,'仅支持完整小节和整拍音符。');
+ assert(Number.isInteger(t)&&Number.isInteger(d)&&d>0&&offset<=meter&&t>=b*meter,tr('仅支持完整小节和整拍音符。','Use complete bars and notes lasting a whole number of beats.'));
  if(n.localName!=='note'||n.querySelector('rest'))continue;
- assert(/^[A-G]$/.test(get(n,'pitch step')),'音符缺少音高信息。');
+ assert(/^[A-G]$/.test(get(n,'pitch step')),tr('音符缺少音高信息。','A note is missing its pitch.'));
  let m=(+get(n,'pitch octave')+1)*12+'C D EF G A B'.indexOf(get(n,'pitch step')),k=pitch.indexOf(m);
- assert(k>=0&&m>=53&&m<=67&&!Number(get(n,'pitch alter')),'音符超出 F3 至 G4 的白键范围。');
+ assert(k>=0&&m>=53&&m<=67&&!Number(get(n,'pitch alter')),tr('音符超出 F3 至 G4 的白键范围。','Use only white keys from F3 to G4.'));
  let h=m===60?(get(n,'staff')?+get(n,'staff')===2:index===1||bass||!second&&i===1)?'L':'R':m<60?'L':'R';
  let f=+get(n,'fingering')||Math.abs(k-pitch.indexOf(60))+1;
- assert(Number.isInteger(f)&&f>=1&&f<=5,'请检查指法编号。');
+ assert(Number.isInteger(f)&&f>=1&&f<=5,tr('请检查指法编号。','Check the finger numbers.'));
  all.push({m,t,d,h,f,tie:!!n.querySelector('[type="start"]:is(tie,tied)'),cont:!!n.querySelector('[type="stop"]:is(tie,tied)')})
  }
  })
  });
- assert(all.length,'文件中没有可练习的音符。');all.sort((a,b)=>a.t-b.t);
+ assert(all.length,tr('文件中没有可练习的音符。','No playable notes found in this file.'));all.sort((a,b)=>a.t-b.t);
  let ev=[],t=0;
  for(let n of all){
- assert(n.t>=t,'检测到同时发声的音，请仅保留学生单旋律。');
+ assert(n.t>=t,tr('检测到同时发声的音，请仅保留学生单旋律。','Notes overlap. Keep only the student’s melody.'));
  while(t<n.t){let d=Math.min(meter-t%meter,n.t-t);ev.push({m:0,h:n.h,d,t});t+=d}
  ev.push(n);t+=n.d
  }
  while(t<count*meter){let d=meter-t%meter;ev.push({m:0,h:ev.at(-1).h,d,t});t+=d}
- ev.forEach((n,j)=>{if(n.tie)assert(ev[j+1]?.cont&&ev[j+1].m===n.m,'延音线不完整。');if(n.cont)assert(ev[j-1]?.tie,'延音线缺少起点。')});
+ ev.forEach((n,j)=>{if(n.tie)assert(ev[j+1]?.cont&&ev[j+1].m===n.m,tr('延音线不完整。','A tie is incomplete.'));if(n.cont)assert(ev[j-1]?.tie,tr('延音线缺少起点。','A tie is missing its start.'))});
  return {ev,meter,count}
 }
 $('file').onchange=async e=>{
  let f=e.target.files[0];if(!f)return;e.target.value='';
- try{if(f.size>4e6)throw Error('请选择小于 4 MB 的文件。');let data=parseXML(await f.text());state.custom[i]=data;delete state.done[i+'-xml'];closeModal();load(i);notify('已将乐谱载入本课')}
+ try{if(f.size>4e6)throw Error(tr('请选择小于 4 MB 的文件。','Choose a file smaller than 4 MB.'));let data=parseXML(await f.text());state.custom[i]=data;delete state.done[i+'-xml'];closeModal();load(i);notify(tr('已将乐谱载入本课','Score loaded for this lesson'))}
  catch(err){$('err').textContent=err.message}
 };
 let midi,ports=[];
@@ -418,12 +487,15 @@ function devices(){
  for(let p of ports)p.onmidimessage=null;
  ports=midi?[...midi.inputs.values()].filter(p=>p.state==='connected'):[];
  for(let p of ports)p.onmidimessage=({data:[cmd,m,v]})=>{if((cmd&240)===144&&v>0&&!$('modal').open)hit(m)};
- $('midi').classList.toggle('on',!!ports.length);$('midi').querySelector('span').textContent=ports.length?'MIDI 已连接':midi?'等待 MIDI':'连接 MIDI'
+ midiLabel()
+}
+function midiLabel(){
+ $('midi').classList.toggle('on',!!ports.length);$('midi').querySelector('span').textContent=ports.length?tr('MIDI 已连接','MIDI connected'):midi?tr('等待 MIDI','Waiting for MIDI'):tr('连接 MIDI','Connect MIDI')
 }
 $('midi').onclick=async()=>{
  if(midi){midi.onstatechange=null;for(let p of ports)p.close?.();midi=null;devices();return}
- try{if(!navigator.requestMIDIAccess)throw Error();audioInit();midi=await navigator.requestMIDIAccess();midi.onstatechange=devices;devices();notify(ports.length?'已连接 '+ports.map(p=>p.name).join('、'):'请连接并打开 MIDI 键盘，页面会自动识别')}
- catch{dialog('MIDI 未连接','<p>请用支持 Web MIDI 的浏览器打开网页并允许 MIDI 访问。若本地文件无法申请权限，请用 HTTPS 或 localhost 打开。也可以直接使用屏幕键盘。</p>')}
+ try{if(!navigator.requestMIDIAccess)throw Error();audioInit();midi=await navigator.requestMIDIAccess();midi.onstatechange=devices;devices();notify(ports.length?tr('已连接 ','Connected to ')+ports.map(p=>p.name).join(tr('、',', ')):tr('请连接并打开 MIDI 键盘，页面会自动识别','Connect and turn on your MIDI keyboard for automatic detection.'))}
+ catch{dialog(tr('MIDI 未连接','MIDI unavailable'),'<p>'+tr('请用支持 Web MIDI 的浏览器打开网页并允许 MIDI 访问。若本地文件无法申请权限，请用 HTTPS 或 localhost 打开。也可以直接使用屏幕键盘。','Use a browser that supports Web MIDI and allow MIDI access. If a local file can’t request permission, open the page over HTTPS or localhost. You can also use the on-screen keyboard.')+'</p>')}
 };
 document.onkeydown=e=>{
  if($('modal').open||e.metaKey||e.altKey||e.ctrlKey||e.repeat||e.target.tagName==='SELECT')return;
@@ -434,7 +506,16 @@ document.onkeydown=e=>{
 };
 matchMedia('(max-width:1020px)').addEventListener('change',()=>showNav(false));
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){stop();paint()}});
-hydrate();load(i);
+hydrate();
+setupLanguage(en=>{
+ english=en;
+ midiLabel();
+ if(!score)return;
+ // Translate in place so the playhead, chord input and progress stay intact.
+ feedback=0;$('notice').hidden=true;
+ lessonHeader();caption();nav(true);keyboard();page=-1;paint()
+});
+load(i);
 ready=loadSamples([...sound,tick],bank,new OfflineAudioContext(1,1,44100),(60-firstSample)/3)
- .then(ok=>{if(!ok)notify('部分音色加载失败，请检查网络后刷新')});
+ .then(ok=>{if(!ok)notify(tr('部分音色加载失败，请检查网络后刷新','Some sounds failed to load. Check your connection and refresh.'))});
 ro.observe($('sheet'));$('volume').innerHTML=icons[state.vol?'volume-2':'volume-x'];

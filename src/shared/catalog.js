@@ -1,11 +1,3 @@
-// Reuse the preference and progress saved by the standalone practice pages.
-const preference = 'qinyu.language';
-const button = document.querySelector('#language');
-const fields = Array.from(document.querySelectorAll('[data-en]'), el => {
-  const property = el.tagName === 'META' ? 'content' : 'textContent';
-  return { el, property, zh: el[property] };
-});
-
 function showProgress(english) {
   for (const link of document.querySelectorAll('[data-storage]')) {
     try {
@@ -29,28 +21,7 @@ function showProgress(english) {
   }
 }
 
-function displayLanguage(english) {
-  document.documentElement.lang = english ? 'en' : 'zh-CN';
-  for (const { el, property, zh } of fields) el[property] = english ? el.dataset.en : zh;
+setupLanguage(english => {
   document.querySelector('nav').setAttribute('aria-label', english ? 'Practice library' : '练习目录');
-  button.lang = english ? 'zh-CN' : 'en';
-  button.title = english ? '切换到中文' : 'Switch to English';
-  button.setAttribute('aria-label', button.title);
-  button.querySelector('span').textContent = english ? '中文' : 'EN';
-  button.hidden = false;
   showProgress(english);
-}
-
-function restoreLanguage() {
-  let english = document.documentElement.lang === 'en';
-  try { english = localStorage.getItem(preference) === 'en'; } catch {}
-  displayLanguage(english);
-}
-button.addEventListener('click', () => {
-  displayLanguage(document.documentElement.lang !== 'en');
-  try { localStorage.setItem(preference, document.documentElement.lang); } catch {}
-});
-restoreLanguage();
-window.addEventListener('pageshow', event => {
-  if (event.persisted) restoreLanguage();
 });

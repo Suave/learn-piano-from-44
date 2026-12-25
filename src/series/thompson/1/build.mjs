@@ -1,3 +1,4 @@
+import english from './en.mjs';
 import buildBook from '../build.mjs';
 
 const pitch = [53,55,57,59,60,62,64,65,67];
@@ -46,8 +47,8 @@ function drill(i){
 
 export default function build(book, assets) {
   return buildBook(book, assets, {
-    firstSample: 54, lastSample: 69,
-    stages: [[0,'认识中央 C'],[4,'食指登场'],[8,'中指登场'],[12,'无名指登场'],[20,'五指练习']],
+    english, firstSample: 54, lastSample: 69,
+    stages: [[0,'认识中央 C','Middle C'],[4,'食指登场','Index fingers'],[8,'中指登场','Middle fingers'],[12,'无名指登场','Ring fingers'],[20,'五指练习','All five fingers']],
     lessons: lessons.map(([title, focus, tip], i) => [title, focus, tip, drill(i)]),
     publisher: '1yk56ywnx7xsh'
   });

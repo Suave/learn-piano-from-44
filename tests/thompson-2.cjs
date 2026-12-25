@@ -31,10 +31,14 @@ const openBook = require('./open-book.cjs');
     await page.evaluate(() => load(24));
     await page.tap('#k48');
     await page.tap('#k48');
+    await page.tap('#language');
+    assert.equal(await page.innerText('#midi'), 'MIDI connected');
     await page.tap('#k55');
+    assert.equal(await page.innerText('#message'), 'Also play E');
     assert.equal(await page.evaluate(() => pos), 0);
     await page.evaluate(() => input.onmidimessage({data:[144,52,100]}));
     assert.equal(await page.evaluate(() => pos), 2);
+    await page.tap('#language');
     await page.evaluate(async () => {
       setMode(2);
       await play();

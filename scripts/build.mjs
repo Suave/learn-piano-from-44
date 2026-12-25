@@ -23,7 +23,9 @@ for (const series of catalog.series) {
 
 rmSync('dist', { recursive: true, force: true });
 mkdirSync('dist/assets', { recursive: true });
-for (const file of ['catalog.css', 'catalog.js', 'piano.svg']) {
+const language = readFileSync('src/shared/language.js', 'utf8');
+writeFileSync('dist/assets/catalog.js', language + readFileSync('src/shared/catalog.js', 'utf8'));
+for (const file of ['catalog.css', 'piano.svg']) {
   copyFileSync('src/shared/' + file, 'dist/assets/' + file);
 }
 function page(route, html) {

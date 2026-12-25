@@ -1,4 +1,4 @@
-<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>小汤 @BOOK@ · Piano44</title>
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title data-en="Thompson Book @BOOK@ · Piano44">小汤 @BOOK@ · Piano44</title>
 <link rel="icon" href="../../../shared/piano.svg">
 <style>
 @font-face{font-family:music;src:url(data:font/woff2;base64,@FONT@)}
@@ -50,30 +50,68 @@ dialog{border:1px solid var(--border);border-radius:20px;padding:24px;max-width:
 .key.black.target.L{background:#125679;box-shadow:inset 0 -5px #103f52}
 .key.black.target b{bottom:12px;font-size:12px;min-width:16px;height:17px}
 @media(max-width:400px){.key small{font-size:9px}.key.black.target b{min-width:13px;font-size:10px}}
+#language{border:1px solid #c9d8cd;border-radius:22px;color:var(--green);min-width:74px;gap:5px}
+#language svg{width:16px;height:16px}
+html:lang(en) .stage{letter-spacing:0;gap:4px}
+html:lang(en) .stage span{white-space:nowrap}
+html:lang(en) .book{font-size:15px;margin-inline:14px}
+html:lang(en) .hero h1{letter-spacing:0;text-wrap:balance}
+html:lang(en) .over{letter-spacing:0}
+html:lang(en) .over span{letter-spacing:0}
+html:lang(en) .lesson strong{white-space:normal;text-align:left;line-height:1.15;font-size:13px}
+@media(max-width:700px){
+ #language{min-width:55px;font-size:12px;gap:3px}
+ html:lang(en) .over{flex-wrap:wrap}
+ html:lang(en) .over span{font-size:10px}
+ html:lang(en) .hand{max-width:145px}
+ html:lang(en) #speed small{display:none}
+ html:lang(en) .under{grid-template-columns:auto 1fr auto}
+ html:lang(en) #beats{justify-content:center}
+}
+@media(max-width:480px){
+ #language{min-width:40px}
+ #language i{display:none}
+ html:lang(en) .tabs button{padding-inline:6px;font-size:12px}
+ html:lang(en) .tools{flex-wrap:wrap}
+ html:lang(en) .tools .select{margin-left:0}
+ html:lang(en) .tools .select select{padding-right:14px}
+ html:lang(en) .keyHead #message{font-size:13px}
+ html:lang(en) #loop.on span{display:none}
+}
+@media(max-width:365px){
+ header button{gap:3px;padding-inline:3px}
+ html:lang(en) .tools{gap:2px}
+ html:lang(en) .tabs button{padding-inline:4px}
+ html:lang(en) .select{font-size:11px}
+ html:lang(en) .under{font-size:10px}
+ html:lang(en) #beats{gap:2px}
+ html:lang(en) #beats b{width:19px;line-height:19px}
+}
 </style></head><body>
 <div id="veil" hidden></div>
-<aside><div class="row brand"><a class="row" href="../../../" title="返回 Piano44 首页"><img src="../../../shared/piano.svg" width="32" height="32" alt="">Piano44</a><div class="sp"></div><button class="mobile icon" id="hideNav" title="收起目录"><i i="x"></i></button></div>
-<div class="book"><div class="row"><a href="../" title="查看系列目录">小汤 @BOOK@</a><div class="sp"></div><small id="progress"></small></div><div class="track"><b id="fill"></b></div></div><nav id="list" aria-label="课程目录"></nav>
-<footer class="row"><button id="import"><i i="file-up"></i>导入乐谱</button><div class="sp"></div><button id="help" class="icon" title="练习指南"><i i="circle-help"></i></button></footer></aside>
+<aside><div class="row brand"><a class="row" href="../../../" title="返回 Piano44 首页" data-title-en="Back to Piano44"><img src="../../../shared/piano.svg" width="32" height="32" alt="">Piano44</a><div class="sp"></div><button class="mobile icon" id="hideNav" title="收起目录" data-title-en="Close lessons"><i i="x"></i></button></div>
+<div class="book"><div class="row"><a href="../" title="查看系列目录" data-title-en="View series" data-en="Thompson @BOOK@">小汤 @BOOK@</a><div class="sp"></div><small id="progress"></small></div><div class="track"><b id="fill"></b></div></div><nav id="list" aria-label="课程目录" data-label-en="Lessons"></nav>
+<footer class="row"><button id="import"><i i="file-up"></i><span data-en="Import score">导入乐谱</span></button><div class="sp"></div><button id="help" class="icon" title="练习指南" data-title-en="Practice guide"><i i="circle-help"></i></button></footer></aside>
 <main><div class="wrap">
-<header class="row"><button id="navBtn" class="mobile"><i i="menu"></i> 小汤 @BOOK@</button><div class="crumb"><i i="book-open"></i><a href="../" title="查看系列目录">小汤 @BOOK@</a><i i="chevron-right"></i><span id="stage"></span></div><div class="sp"></div>
+<header class="row"><button id="navBtn" class="mobile"><i i="menu"></i><span data-en="Book @BOOK@">小汤 @BOOK@</span></button><div class="crumb"><i i="book-open"></i><a href="../" title="查看系列目录" data-title-en="View series" data-en="Thompson @BOOK@">小汤 @BOOK@</a><i i="chevron-right"></i><span id="stage"></span></div><div class="sp"></div>
+<button id="language" type="button" hidden><i i="globe" aria-hidden="true"></i><span></span></button>
 <button id="midi"><i i="cable"></i><span>连接 MIDI</span></button><div class="sep"></div>
-<button class="icon" id="volume" title="音量"><i i="volume-2"></i></button><button class="icon" id="full" title="全屏"><i i="maximize"></i></button><button class="icon" id="guide" title="练习指南"><i i="circle-help"></i></button>
+<button class="icon" id="volume" title="音量" data-title-en="Volume"><i i="volume-2"></i></button><button class="icon" id="full" title="全屏" data-title-en="Full screen"><i i="maximize"></i></button><button class="icon" id="guide" title="练习指南" data-title-en="Practice guide"><i i="circle-help"></i></button>
 </header>
 <div class="hero">
-<div><div class="row over"><b id="number"></b><span id="source"></span></div><h1 id="title"></h1><button class="tip" id="tip"><i i="lightbulb"></i><span id="focus"></span><i i="chevron-right"></i></button></div><img alt="" id="art"><div class="pagers"><button id="prev" class="icon" title="上一课"><i i="chevron-left"></i></button><button id="next" class="icon" title="下一课"><i i="chevron-right"></i></button></div></div>
+<div><div class="row over"><b id="number"></b><span id="source"></span></div><h1 id="title"></h1><button class="tip" id="tip"><i i="lightbulb"></i><span id="focus"></span><i i="chevron-right"></i></button></div><img alt="" id="art"><div class="pagers"><button id="prev" class="icon" title="上一课" data-title-en="Previous lesson"><i i="chevron-left"></i></button><button id="next" class="icon" title="下一课" data-title-en="Next lesson"><i i="chevron-right"></i></button></div></div>
 <section class="box">
-<div class="row tools"><div class="tabs" id="modes"><button><i i="circle-play"></i>示范</button><button><i i="hand"></i>跟弹</button><button><i i="drum"></i>节奏</button></div><div class="sp"></div>
-<label class="select" id="handLabel"><select aria-label="练习手" id="part"><option value="">双手</option><option value="L">左手</option><option value="R">右手</option></select><i i="chevron-down"></i></label>
-<label class="select"><i i="eye"></i><span>提示</span><select aria-label="提示程度" id="hint"><option>入门</option><option>熟练</option><option>挑战</option></select><i i="chevron-down"></i></label></div>
-<div id="sheet" aria-label="练习乐谱"></div>
+<div class="row tools"><div class="tabs" id="modes"><button><i i="circle-play"></i><span data-en="Demo">示范</span></button><button><i i="hand"></i><span data-en="Follow">跟弹</span></button><button><i i="drum"></i><span data-en="Rhythm">节奏</span></button></div><div class="sp"></div>
+<label class="select" id="handLabel"><select aria-label="练习手" data-label-en="Practice hand" id="part"><option value="" data-en="Both">双手</option><option value="L" data-en="Left">左手</option><option value="R" data-en="Right">右手</option></select><i i="chevron-down"></i></label>
+<label class="select"><i i="eye"></i><span data-en="Hints">提示</span><select aria-label="提示程度" data-label-en="Hint level" id="hint"><option data-en="Full">入门</option><option data-en="Less">熟练</option><option data-en="None">挑战</option></select><i i="chevron-down"></i></label></div>
+<div id="sheet" aria-label="练习乐谱" data-label-en="Practice score"></div>
 <div class="under"><div id="bar"></div><div class="row" id="beats"></div><div class="row" id="duration"></div></div>
-<div class="transport"><div class="row"><button id="reset" title="回到开头" class="icon"><i i="rotate-ccw"></i></button><button id="speed" title="练习速度"><i i="gauge"></i><b></b><small></small></button></div>
-<div class="row"><button class="icon" id="back" title="上一小节"><i i="skip-back"></i></button><button id="play" class="primary icon" title="播放"><i i="play"></i></button><button class="icon" id="forward" title="下一小节"><i i="skip-forward"></i></button></div>
-<div class="row"><button id="metro" title="节拍器" class="icon"><i i="metronome"></i></button><button id="loop" title="循环选项"><i i="repeat"></i><span>循环</span></button></div></div>
+<div class="transport"><div class="row"><button id="reset" title="回到开头" data-title-en="Back to start" class="icon"><i i="rotate-ccw"></i></button><button id="speed" title="练习速度" data-title-en="Tempo"><i i="gauge"></i><b></b><small></small></button></div>
+<div class="row"><button class="icon" id="back" title="上一小节" data-title-en="Previous bar"><i i="skip-back"></i></button><button id="play" class="primary icon" title="播放"><i i="play"></i></button><button class="icon" id="forward" title="下一小节" data-title-en="Next bar"><i i="skip-forward"></i></button></div>
+<div class="row"><button id="metro" title="节拍器" data-title-en="Metronome" class="icon"><i i="metronome"></i></button><button id="loop" title="循环选项" data-title-en="Loop options"><i i="repeat"></i><span>循环</span></button></div></div>
 </section>
-<section class="box keysPanel"><div class="keyHead"><strong class="row"><i i="piano"></i>演奏键盘</strong><div id="message" role="status"></div><div class="row"><i class="dot"></i>左手<i class="dot r"></i>右手</div></div>
+<section class="box keysPanel"><div class="keyHead"><strong class="row"><i i="piano"></i><span data-en="Keyboard">演奏键盘</span></strong><div id="message" role="status"></div><div class="row"><i class="dot"></i><span data-en="Left">左手</span><i class="dot r"></i><span data-en="Right">右手</span></div></div>
 <div class="keyboard"><div id="left" class="hand"></div><div id="keys"></div><div id="right" class="hand"></div></div>
 </section>
 <p class="keyHint" id="caption"></p></div></main>
-<dialog id="modal"><div class="row"><h2 id="heading"></h2><span class="sp"></span><button id="close" class="icon" title="关闭"><i i="x"></i></button></div><div id="info"></div></dialog><input type="file" id="file" accept=".musicxml,.xml" hidden><div id="notice" role="status" hidden></div>
+<dialog id="modal"><div class="row"><h2 id="heading"></h2><span class="sp"></span><button id="close" class="icon" title="关闭" data-title-en="Close"><i i="x"></i></button></div><div id="info"></div></dialog><input type="file" id="file" accept=".musicxml,.xml" hidden><div id="notice" role="status" hidden></div>
